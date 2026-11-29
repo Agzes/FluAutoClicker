@@ -108,6 +108,7 @@ function initAddActionDrawer() {
     let editingActionId: number | null = null;
 
     const showSelectionView = () => {
+        editingActionId = null;
         selectionView.style.display = "flex";
         selectionView.classList.remove("view-fade-in");
         void selectionView.offsetWidth;
@@ -116,7 +117,6 @@ function initAddActionDrawer() {
     };
 
     addButton.addEventListener("click", () => {
-        editingActionId = null;
         showSelectionView();
         openDrawer(
             "section-macro-add",
