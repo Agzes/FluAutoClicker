@@ -10,8 +10,12 @@ function isAppMode(value: string | undefined | null): value is AppMode {
 }
 
 export function getSelectedMode(): AppMode {
-    const activeTab = document.querySelector<HTMLElement>(".mode-tabs .tab.active");
-    const activeSection = document.querySelector<HTMLElement>(".content-section.active");
+    const activeTab = document.querySelector<HTMLElement>(
+        ".mode-tabs .tab.active",
+    );
+    const activeSection = document.querySelector<HTMLElement>(
+        ".content-section.active",
+    );
     const tabMode = activeTab?.dataset.tab;
     const sectionMode = activeSection?.id.endsWith("-section")
         ? activeSection.id.slice(0, -"section".length - 1)
@@ -32,15 +36,24 @@ export function setSelectedMode(mode: AppMode) {
     const tabs = document.querySelectorAll<HTMLElement>(".mode-tabs .tab");
     const sections = document.querySelectorAll<HTMLElement>(".content-section");
     const tabContainer = document.querySelector<HTMLElement>(".mode-tabs");
-    const targetTab = document.querySelector<HTMLElement>(`.mode-tabs .tab[data-tab="${mode}"]`);
+    const targetTab = document.querySelector<HTMLElement>(
+        `.mode-tabs .tab[data-tab="${mode}"]`,
+    );
     const activeElement = document.activeElement;
 
-    if (activeElement instanceof HTMLElement && activeElement !== document.body) {
+    if (
+        activeElement instanceof HTMLElement &&
+        activeElement !== document.body
+    ) {
         activeElement.blur();
     }
 
-    tabs.forEach(tab => tab.classList.toggle("active", tab.dataset.tab === mode));
-    sections.forEach(section => section.classList.toggle("active", section.id === `${mode}-section`));
+    tabs.forEach((tab) =>
+        tab.classList.toggle("active", tab.dataset.tab === mode),
+    );
+    sections.forEach((section) =>
+        section.classList.toggle("active", section.id === `${mode}-section`),
+    );
 
     if (tabContainer && targetTab) {
         updateIndicator(tabContainer, targetTab);
@@ -82,7 +95,7 @@ export function initInputs() {
     let sliderResizeFrame = 0;
     const refreshVisibleSliderFills = () => {
         sliderResizeFrame = 0;
-        document.querySelectorAll('.interval-slider').forEach(slider => {
+        document.querySelectorAll(".interval-slider").forEach((slider) => {
             const input = slider as HTMLInputElement;
             if (input.clientWidth > 0) updateSliderFill(input);
         });
@@ -92,55 +105,186 @@ export function initInputs() {
         sliderResizeFrame = requestAnimationFrame(refreshVisibleSliderFills);
     };
 
-    window.addEventListener('resize', scheduleSliderResizeRefresh);
+    window.addEventListener("resize", scheduleSliderResizeRefresh);
+
+    const INTRA_CLICK_GAP_MS = 25;
+
+    function readTimingMs(prefix: "mouse" | "kb"): number {
+        const h =
+            parseInt(
+                (document.getElementById(`${prefix}-hours`) as HTMLInputElement)
+                    ?.value,
+            ) || 0;
+        const m =
+            parseInt(
+                (
+                    document.getElementById(
+                        `${prefix}-minutes`,
+                    ) as HTMLInputElement
+                )?.value,
+            ) || 0;
+        const s =
+            parseInt(
+                (
+                    document.getElementById(
+                        `${prefix}-seconds`,
+                    ) as HTMLInputElement
+                )?.value,
+            ) || 0;
+        const ms =
+            parseInt(
+                (document.getElementById(`${prefix}-ms`) as HTMLInputElement)
+                    ?.value,
+            ) || 0;
+        return h * 3600000 + m * 60000 + s * 1000 + ms;
+    }
+
+    function readHoldDurationMs(
+        durationId: string,
+        unitToggleId: string,
+    ): number {
+        const raw =
+            parseInt(
+                (document.getElementById(durationId) as HTMLInputElement)
+                    ?.value,
+            ) || 0;
+        const unit =
+            document
+                .querySelector(`#${unitToggleId} .toggle-option.active`)
+                ?.getAttribute("data-value") || "ms";
+        return Math.max(0, unit === "s" ? raw * 1000 : raw);
+    }
+
+    function getEffectiveCps(mode: "mouse" | "keyboard"): number | null {
+        const intervalMs = readTimingMs(mode === "keyboard" ? "kb" : "mouse");
+
+        if (mode === "keyboard") {
+            const kbMode =
+                document
+                    .querySelector("#kb-mode-toggle .toggle-option.active")
+                    ?.getAttribute("data-value") || "press";
+            const holdMs =
+                kbMode === "hold"
+                    ? readHoldDurationMs(
+                          "kb-hold-duration",
+                          "kb-hold-mode-toggle",
+                      )
+                    : 0;
+            const cycleMs = intervalMs + holdMs;
+            return cycleMs < 3 ? null : 1000 / cycleMs;
+        }
+
+        const clickMode =
+            document
+                .querySelector("#press-hold-toggle .toggle-option.active")
+                ?.getAttribute("data-value") || "press";
+        if (clickMode === "hold") {
+            const holdMs = readHoldDurationMs(
+                "mouse-hold-duration",
+                "mouse-hold-mode-toggle",
+            );
+            const cycleMs = intervalMs + holdMs;
+            return cycleMs < 3 ? null : 1000 / cycleMs;
+        }
+
+        const clickType =
+            document
+                .querySelector("#mouse-click-type-toggle .toggle-option.active")
+                ?.getAttribute("data-value") || "single";
+        const clicksPerCycle =
+            clickType === "triple" ? 3 : clickType === "double" ? 2 : 1;
+        const cycleMs = intervalMs + (clicksPerCycle - 1) * INTRA_CLICK_GAP_MS;
+        return cycleMs < 3 ? null : (clicksPerCycle * 1000) / cycleMs;
+    }
 
     function updateCPS() {
         const mode = getSelectedMode();
-        const cpsEl = document.querySelector('.start-cps');
+        const cpsEl = document.querySelector(".start-cps");
         if (!cpsEl) return;
 
         if (mode === "macro") {
             const totalMs = (window as any).flu_macro_duration || 0;
-            cpsEl.textContent = t("cps_test.show_duration", undefined, { duration: formatDuration(totalMs) });
+            cpsEl.textContent = t("cps_test.show_duration", undefined, {
+                duration: formatDuration(totalMs),
+            });
             return;
         }
 
-        const h = parseInt((document.getElementById('mouse-hours') as HTMLInputElement)?.value) || 0;
-        const m = parseInt((document.getElementById('mouse-minutes') as HTMLInputElement)?.value) || 0;
-        const s = parseInt((document.getElementById('mouse-seconds') as HTMLInputElement)?.value) || 0;
-        const ms = parseInt((document.getElementById('mouse-ms') as HTMLInputElement)?.value) || 0;
-        const totalMs = h * 3600000 + m * 60000 + s * 1000 + ms;
-        const isInfinite = totalMs < 3;
-        const runtimeCps = totalMs === 0
-            ? (isLinux ? 0 : 10000)
-            : Math.max(1, Math.round(1000 / totalMs));
-        if (!isInfinite) {
-            cpsEl.textContent = t("cps_test.show_cps", undefined, { cps: (1000 / totalMs).toFixed(1) });
+        const effectiveCps = getEffectiveCps(mode);
+        if (effectiveCps !== null) {
+            const formattedCps =
+                effectiveCps < 0.1
+                    ? effectiveCps.toFixed(2)
+                    : effectiveCps.toFixed(1);
+            cpsEl.textContent = t("cps_test.show_cps", undefined, {
+                cps: formattedCps,
+            });
         } else {
             cpsEl.textContent = t("cps_test.infinity");
         }
-        invoke("set_cps", { cps: runtimeCps });
+
+        if (mode === "mouse") {
+            const totalMs = readTimingMs("mouse");
+            const runtimeCps =
+                totalMs === 0
+                    ? isLinux
+                        ? 0
+                        : 10000
+                    : Math.max(1, Math.round(1000 / totalMs));
+            invoke("set_cps", { cps: runtimeCps });
+        }
     }
 
     (window as any).flu_update_cps = updateCPS;
+    window.addEventListener("settings-applied", updateCPS);
 
-    ['mouse-hours', 'mouse-minutes', 'mouse-seconds', 'mouse-ms', 'mouse-variation'].forEach(id => {
-        document.getElementById(id)?.addEventListener('input', updateCPS);
+    [
+        "mouse-hours",
+        "mouse-minutes",
+        "mouse-seconds",
+        "mouse-ms",
+        "mouse-variation",
+        "mouse-hold-duration",
+    ].forEach((id) => {
+        document.getElementById(id)?.addEventListener("input", updateCPS);
     });
-    
-    
+
+    [
+        "#press-hold-toggle .toggle-option",
+        "#mouse-hold-mode-toggle .toggle-option",
+        "#mouse-click-type-toggle .toggle-option",
+    ].forEach((selector) => {
+        document.querySelectorAll(selector).forEach((opt) => {
+            opt.addEventListener("click", () => {
+                requestAnimationFrame(updateCPS);
+            });
+        });
+    });
+
+    [
+        "#kb-mode-toggle .toggle-option",
+        "#kb-hold-mode-toggle .toggle-option",
+    ].forEach((selector) => {
+        document.querySelectorAll(selector).forEach((opt) => {
+            opt.addEventListener("click", () => {
+                requestAnimationFrame(updateCPS);
+            });
+        });
+    });
+
     updateCPS();
 
-    
-    const mouseSlider = document.getElementById('mouse-slider') as HTMLInputElement;
-    const mouseMs = document.getElementById('mouse-ms') as HTMLInputElement;
+    const mouseSlider = document.getElementById(
+        "mouse-slider",
+    ) as HTMLInputElement;
+    const mouseMs = document.getElementById("mouse-ms") as HTMLInputElement;
     if (mouseSlider && mouseMs) {
-        mouseSlider.addEventListener('input', () => {
+        mouseSlider.addEventListener("input", () => {
             mouseMs.value = mouseSlider.value;
             updateCPS();
             updateSliderFill(mouseSlider);
         });
-        mouseMs.addEventListener('input', () => {
+        mouseMs.addEventListener("input", () => {
             const val = parseInt(mouseMs.value) || 0;
             mouseSlider.value = Math.min(val, 1000).toString();
             updateCPS();
@@ -149,39 +293,44 @@ export function initInputs() {
         updateSliderFill(mouseSlider);
     }
 
-    
-    const kbSlider = document.getElementById('kb-slider') as HTMLInputElement;
-    const kbMs = document.getElementById('kb-ms') as HTMLInputElement;
-    const kbVariation = document.getElementById('kb-variation') as HTMLInputElement;
+    const kbSlider = document.getElementById("kb-slider") as HTMLInputElement;
+    const kbMs = document.getElementById("kb-ms") as HTMLInputElement;
+    const kbVariation = document.getElementById(
+        "kb-variation",
+    ) as HTMLInputElement;
     if (kbSlider && kbMs) {
         function updateKbCps() {
-            const h = parseInt((document.getElementById('kb-hours') as HTMLInputElement)?.value) || 0;
-            const m = parseInt((document.getElementById('kb-minutes') as HTMLInputElement)?.value) || 0;
-            const s = parseInt((document.getElementById('kb-seconds') as HTMLInputElement)?.value) || 0;
-            const ms = parseInt((document.getElementById('kb-ms') as HTMLInputElement)?.value) || 0;
-            const totalMs = h * 3600000 + m * 60000 + s * 1000 + ms;
+            const totalMs = readTimingMs("kb");
             const cps = totalMs > 0 ? Math.round(1000 / totalMs) : 10000;
             invoke("set_keyboard_cps", { cps });
             invoke("set_keyboard_interval_ms", { intervalMs: totalMs });
-            
+
             const variation = parseInt(kbVariation?.value) || 0;
             invoke("set_keyboard_variation_ms", { variation });
+            updateCPS();
         }
 
-        kbSlider.addEventListener('input', () => {
+        ["kb-hours", "kb-minutes", "kb-seconds"].forEach((id) => {
+            document.getElementById(id)?.addEventListener("input", updateKbCps);
+        });
+        document
+            .getElementById("kb-hold-duration")
+            ?.addEventListener("input", updateCPS);
+
+        kbSlider.addEventListener("input", () => {
             kbMs.value = kbSlider.value;
             updateSliderFill(kbSlider);
             updateKbCps();
         });
-        kbMs.addEventListener('input', () => {
+        kbMs.addEventListener("input", () => {
             const val = parseInt(kbMs.value) || 0;
             kbSlider.value = Math.min(val, 1000).toString();
             updateSliderFill(kbSlider);
             updateKbCps();
         });
-        
+
         if (kbVariation) {
-            kbVariation.addEventListener('input', () => {
+            kbVariation.addEventListener("input", () => {
                 const variation = parseInt(kbVariation.value) || 0;
                 invoke("set_keyboard_variation_ms", { variation });
             });
@@ -190,66 +339,75 @@ export function initInputs() {
     }
 
     const numInputs = document.querySelectorAll('input[type="number"]');
-    numInputs.forEach(input => {
+    numInputs.forEach((input) => {
         const inputEl = input as HTMLInputElement;
-        inputEl.addEventListener('focus', () => {
-            if (inputEl.value === '0') {
-                inputEl.value = '';
+        inputEl.addEventListener("focus", () => {
+            if (inputEl.value === "0") {
+                inputEl.value = "";
             } else {
                 inputEl.select();
             }
         });
-        inputEl.addEventListener('blur', () => {
-            if (inputEl.value === '') {
-                inputEl.value = '0';
-                inputEl.dispatchEvent(new Event('input'));
+        inputEl.addEventListener("blur", () => {
+            if (inputEl.value === "") {
+                inputEl.value = "0";
+                inputEl.dispatchEvent(new Event("input"));
             }
         });
-        inputEl.addEventListener('wheel', (e: any) => {
-            e.preventDefault();
-            const step = parseFloat(inputEl.getAttribute('step') || '1');
-            const val = parseFloat(inputEl.value) || 0;
-            inputEl.value = (e.deltaY < 0 ? val + step : Math.max(0, val - step)).toString();
-            inputEl.dispatchEvent(new Event('input'));
-        }, { passive: false });
+        inputEl.addEventListener(
+            "wheel",
+            (e: any) => {
+                e.preventDefault();
+                const step = parseFloat(inputEl.getAttribute("step") || "1");
+                const val = parseFloat(inputEl.value) || 0;
+                inputEl.value = (
+                    e.deltaY < 0 ? val + step : Math.max(0, val - step)
+                ).toString();
+                inputEl.dispatchEvent(new Event("input"));
+            },
+            { passive: false },
+        );
     });
 
     updateCPS();
 }
 
-export function initTabs(updateIndicatorFn: typeof updateIndicator, createSlideIndicatorFn: any) {
-    const tabContainer = document.querySelector('.mode-tabs');
-    const tabs = document.querySelectorAll<HTMLElement>('.mode-tabs .tab');
-    const sections = document.querySelectorAll<HTMLElement>('.content-section');
+export function initTabs(
+    updateIndicatorFn: typeof updateIndicator,
+    createSlideIndicatorFn: any,
+) {
+    const tabContainer = document.querySelector(".mode-tabs");
+    const tabs = document.querySelectorAll<HTMLElement>(".mode-tabs .tab");
+    const sections = document.querySelectorAll<HTMLElement>(".content-section");
 
     if (tabContainer) {
-        const activeTab = tabContainer.querySelector('.tab.active');
+        const activeTab = tabContainer.querySelector(".tab.active");
         if (activeTab) createSlideIndicatorFn(tabContainer, activeTab, true);
     }
 
-    tabs.forEach(tab => {
-        tab.addEventListener('click', async () => {
+    tabs.forEach((tab) => {
+        tab.addEventListener("click", async () => {
             const targetTab = tab.dataset.tab;
             if (!isAppMode(targetTab)) {
                 return;
             }
 
-            
-            const startBtn = document.getElementById('start-btn');
-            const isRunning = startBtn?.classList.contains('running');
-            const activeTabEl = document.querySelector('.mode-tabs .tab.active');
-            const activeTabName = (activeTabEl as HTMLElement | null)?.dataset.tab;
+            const startBtn = document.getElementById("start-btn");
+            const isRunning = startBtn?.classList.contains("running");
+            const activeTabEl = document.querySelector(
+                ".mode-tabs .tab.active",
+            );
+            const activeTabName = (activeTabEl as HTMLElement | null)?.dataset
+                .tab;
 
-            
             if (isRunning && isAppMode(activeTabName)) {
                 if (targetTab !== activeTabName) {
-                    
                     if (activeTabEl) {
-                        activeTabEl.classList.remove('lock-flash');
+                        activeTabEl.classList.remove("lock-flash");
                         void (activeTabEl as HTMLElement).offsetWidth;
-                        activeTabEl.classList.add('lock-flash');
+                        activeTabEl.classList.add("lock-flash");
                         setTimeout(() => {
-                            activeTabEl.classList.remove('lock-flash');
+                            activeTabEl.classList.remove("lock-flash");
                         }, 400);
                     }
                     return;
@@ -258,15 +416,17 @@ export function initTabs(updateIndicatorFn: typeof updateIndicator, createSlideI
 
             setSelectedMode(targetTab);
 
-            sections.forEach(section => {
+            sections.forEach((section) => {
                 if (section.id === `${targetTab}-section`) {
                     requestAnimationFrame(() => {
-                        section.querySelectorAll('.toggle-row, .multi-button-row').forEach(row => {
-                            const activeBtn = row.querySelector('.active');
-                            if (activeBtn) {
-                                updateIndicatorFn(row, activeBtn);
-                            }
-                        });
+                        section
+                            .querySelectorAll(".toggle-row, .multi-button-row")
+                            .forEach((row) => {
+                                const activeBtn = row.querySelector(".active");
+                                if (activeBtn) {
+                                    updateIndicatorFn(row, activeBtn);
+                                }
+                            });
                     });
                 }
             });
@@ -274,26 +434,23 @@ export function initTabs(updateIndicatorFn: typeof updateIndicator, createSlideI
     });
 }
 
-
 export function updateTabStates() {
-    const startBtn = document.getElementById('start-btn');
-    const isRunning = startBtn?.classList.contains('running');
-    const activeTabEl = document.querySelector('.mode-tabs .tab.active');
+    const startBtn = document.getElementById("start-btn");
+    const isRunning = startBtn?.classList.contains("running");
+    const activeTabEl = document.querySelector(".mode-tabs .tab.active");
     const activeTabName = (activeTabEl as HTMLElement | null)?.dataset.tab;
 
-    const tabs = document.querySelectorAll<HTMLElement>('.mode-tabs .tab');
-    tabs.forEach(tab => {
+    const tabs = document.querySelectorAll<HTMLElement>(".mode-tabs .tab");
+    tabs.forEach((tab) => {
         const tabName = tab.dataset.tab;
         if (isRunning && isAppMode(activeTabName)) {
-            
             if (tabName !== activeTabName) {
-                tab.classList.add('disabled');
+                tab.classList.add("disabled");
             } else {
-                tab.classList.remove('disabled');
+                tab.classList.remove("disabled");
             }
         } else {
-            
-            tab.classList.remove('disabled');
+            tab.classList.remove("disabled");
         }
     });
 }
