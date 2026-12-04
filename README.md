@@ -33,7 +33,7 @@ FluAutoClicker is a Rust + Tauri desktop app for fast, configurable input automa
 - **Global hotkeys**: start/stop the active mode, pick cursor position, and toggle macro recording.
 - **System tray**: keep the app available while minimized.
 - **CLI hooks**: start, stop, toggle, or exit from the command line.
-- **Open source**: licensed under MIT.
+- **Open source**: licensed under GPL-3.0.
 
 ## Modes
 
@@ -190,6 +190,6 @@ Automation tools can violate the rules of games, websites, workplaces, or online
 </a>
 
 `ℹ️` Looking for the C# version? Switch to the [old branch](https://github.com/Agzes/FluAutoClicker/tree/main). <br>
-`🛡️` [Mit License](https://github.com/Agzes/FluAutoClicker/LICENSE)
+`🛡️` [GPL-3.0 License](https://github.com/Agzes/FluAutoClicker/LICENSE)
 
 </div>
