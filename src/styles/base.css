@@ -86,10 +86,11 @@
     --acrylic-opacity: 74%;
     --text: #ffffff;
     --text-color: var(--text);
-    --text-muted: rgba(131, 131, 131, 1);
-    --text-label: rgba(150, 150, 150, 1);
-    --text-dim: rgba(120, 120, 120, 1);
-    --text-dark: rgba(54, 54, 54, 1);
+    --text-muted: #b8b8b8;
+    --text-label: #b8b8b8;
+    --text-dim: #b8b8b8;
+    --text-dark: #9a9a9a;
+    --icon-muted: #808080;
     --bg-color: var(--bg);
     --action-bg: var(--accent);
     --action-active-bg: var(--text-color);
