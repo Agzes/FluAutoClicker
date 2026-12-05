@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (defaults to v.<package.json version>)"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -152,7 +158,24 @@ jobs:
         id: release_meta
         shell: pwsh
         run: |
-          $tag = "${{ github.ref_name }}"
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $inputTag = "${{ inputs.tag }}".Trim()
+            if ([string]::IsNullOrWhiteSpace($inputTag)) {
+              $pkgVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
+              $tag = "v.$pkgVersion"
+            } else {
+              $tag = $inputTag
+            }
+
+            git rev-parse --verify "refs/tags/$tag" *> $null
+            if ($LASTEXITCODE -ne 0) {
+              git tag $tag $env:GITHUB_SHA
+              git push origin "refs/tags/$tag"
+            }
+          } else {
+            $tag = "${{ github.ref_name }}"
+          }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
           $versionTag = $tag
           $assetVersion = $versionTag -replace '^v\.?', ''
           "name=$tag $([char]0x2022) FluAutoClicker [next]" >> $env:GITHUB_OUTPUT
@@ -241,6 +264,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
+          tag_name: ${{ steps.release_meta.outputs.tag }}
           name: ${{ steps.release_meta.outputs.name }}
           body_path: release-body.md
           prerelease: true
