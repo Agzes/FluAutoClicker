@@ -43,14 +43,17 @@ export function setSelectedMode(mode: AppMode) {
 
     if (
         activeElement instanceof HTMLElement &&
-        activeElement !== document.body
+        activeElement !== document.body &&
+        !activeElement.classList.contains("tab")
     ) {
         activeElement.blur();
     }
 
-    tabs.forEach((tab) =>
-        tab.classList.toggle("active", tab.dataset.tab === mode),
-    );
+    tabs.forEach((tab) => {
+        const selected = tab.dataset.tab === mode;
+        tab.classList.toggle("active", selected);
+        tab.setAttribute("aria-selected", String(selected));
+    });
     sections.forEach((section) =>
         section.classList.toggle("active", section.id === `${mode}-section`),
     );
@@ -376,7 +379,7 @@ export function initTabs(
     updateIndicatorFn: typeof updateIndicator,
     createSlideIndicatorFn: any,
 ) {
-    const tabContainer = document.querySelector(".mode-tabs");
+    const tabContainer = document.querySelector<HTMLElement>(".mode-tabs");
     const tabs = document.querySelectorAll<HTMLElement>(".mode-tabs .tab");
     const sections = document.querySelectorAll<HTMLElement>(".content-section");
 
@@ -384,6 +387,34 @@ export function initTabs(
         const activeTab = tabContainer.querySelector(".tab.active");
         if (activeTab) createSlideIndicatorFn(tabContainer, activeTab, true);
     }
+
+    tabContainer?.addEventListener("keydown", (event: KeyboardEvent) => {
+        if (
+            !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
+        ) {
+            return;
+        }
+        const tabList = Array.from(tabs);
+        const current = document.activeElement as HTMLElement | null;
+        const index = current ? tabList.indexOf(current) : -1;
+        if (index === -1) return;
+
+        event.preventDefault();
+        let nextIndex = index;
+        if (event.key === "ArrowLeft") {
+            nextIndex = (index - 1 + tabList.length) % tabList.length;
+        } else if (event.key === "ArrowRight") {
+            nextIndex = (index + 1) % tabList.length;
+        } else if (event.key === "Home") {
+            nextIndex = 0;
+        } else if (event.key === "End") {
+            nextIndex = tabList.length - 1;
+        }
+
+        const nextTab = tabList[nextIndex] as HTMLElement;
+        nextTab.focus();
+        nextTab.click();
+    });
 
     tabs.forEach((tab) => {
         tab.addEventListener("click", async () => {
@@ -432,6 +463,28 @@ export function initTabs(
             });
         });
     });
+
+    const syncPressedStates = () => {
+        document
+            .querySelectorAll<HTMLElement>(
+                ".multi-btn, .toggle-option, .segment-btn, .kb-key, .accent-preset-btn",
+            )
+            .forEach((element) => {
+                element.setAttribute(
+                    "aria-pressed",
+                    String(element.classList.contains("active")),
+                );
+            });
+    };
+
+    syncPressedStates();
+    document.addEventListener(
+        "click",
+        () => requestAnimationFrame(syncPressedStates),
+        true,
+    );
+    window.addEventListener("settings-applied", syncPressedStates);
+    window.addEventListener("flu:mode-changed", syncPressedStates);
 }
 
 export function updateTabStates() {
@@ -443,14 +496,8 @@ export function updateTabStates() {
     const tabs = document.querySelectorAll<HTMLElement>(".mode-tabs .tab");
     tabs.forEach((tab) => {
         const tabName = tab.dataset.tab;
-        if (isRunning && isAppMode(activeTabName)) {
-            if (tabName !== activeTabName) {
-                tab.classList.add("disabled");
-            } else {
-                tab.classList.remove("disabled");
-            }
-        } else {
-            tab.classList.remove("disabled");
-        }
+        const disabled = isRunning && isAppMode(activeTabName) && tabName !== activeTabName;
+        tab.classList.toggle("disabled", disabled);
+        tab.setAttribute("aria-disabled", String(disabled));
     });
 }

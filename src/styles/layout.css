@@ -82,6 +82,8 @@ header {
 	white-space: nowrap;
 	position: relative;
 	z-index: 1;
+	appearance: none;
+	text-align: center;
 }
 
 .tab.active {
@@ -233,7 +235,6 @@ header {
 	border-radius: var(--radius);
 	padding: 6px 5px 5px;
 	margin-bottom: 5px;
-	animation: rowSlideUp var(--slide-transition) both;
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
 	flex-shrink: 0; 
 }
@@ -325,7 +326,8 @@ header {
 	transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.footer-btn:hover {
+.footer-btn:hover,
+.footer-btn:focus-visible {
 	flex: 20; 
 	background: var(--control-bg);
 	color: var(--accent);
@@ -339,7 +341,20 @@ header {
 	font-size: 10px;
 }
 
-.footer-btn:hover .footer-label {
+.footer-left:has(.footer-btn:focus-visible),
+.footer-right:has(.footer-btn:focus-visible) {
+	flex: 0 0 180px;
+}
+
+.footer-left:has(.footer-btn:focus-visible) .footer-btn:not(:focus-visible),
+.footer-right:has(.footer-btn:focus-visible) .footer-btn:not(:focus-visible) {
+	flex: 0.5;
+	opacity: 0.4;
+	font-size: 10px;
+}
+
+.footer-btn:hover .footer-label,
+.footer-btn:focus-visible .footer-label {
 	max-width: 140px;
 	opacity: 1;
 	margin-left: 10px;
@@ -350,4 +365,10 @@ header {
 .main-footer:has(.main-action-btn:hover) .footer-right {
 	flex: 0 0 62px;
 	opacity: 0.6;
+}
+
+.main-footer:has(.footer-btn:focus-visible) .footer-left,
+.main-footer:has(.footer-btn:focus-visible) .footer-right {
+	flex: 0 0 180px;
+	opacity: 1;
 }

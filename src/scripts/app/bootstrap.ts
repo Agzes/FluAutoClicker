@@ -22,12 +22,15 @@ import { initWindowGeometry } from "../window-geometry";
 import { initKeyboardPartyMode } from "./easter-egg";
 import { initNativeShellGuards } from "./native-shell-guards";
 import { initLocalShortcuts } from "./local-shortcuts";
+import { initModalAccessibility } from "../modal-a11y";
+import { initCustomScrollbars } from "../custom-scrollbar";
 
 export async function bootstrapApp() {
     initWebviewErrorModal();
     initUinputPermissionModal();
     initNativeShellGuards();
     initLocalShortcuts();
+    initModalAccessibility();
 
     await loadPersistedSettings();
     await initWindowEffects();
@@ -53,6 +56,7 @@ export async function bootstrapApp() {
     initWindowControls();
     initTabAndToggleUi();
     initDrawerLaunchers();
+    initCustomScrollbars();
     initKeyboardPartyMode();
     initStartupModals();
     void initUpdateChecks();

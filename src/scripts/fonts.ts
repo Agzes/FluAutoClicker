@@ -400,6 +400,19 @@ function renderFontList(
             onSelect(font.id);
         });
 
+        if (card.querySelector(".font-remove-icon")) {
+            card.setAttribute("aria-keyshortcuts", "Delete");
+        }
+        card.addEventListener("keydown", (event) => {
+            if (event.key !== "Delete" && event.key !== "Backspace") return;
+            const remove = card.querySelector<HTMLElement>(
+                ".font-remove-icon",
+            );
+            if (!remove) return;
+            event.preventDefault();
+            remove.click();
+        });
+
         container.appendChild(card);
     }
 

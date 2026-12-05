@@ -88,12 +88,14 @@ function showNextToast() {
     const title = document.createElement("span");
     title.className = "toast-title";
     title.textContent = entry.action.title;
+    title.title = entry.action.title;
     copy.appendChild(title);
   }
 
   const text = document.createElement("p");
   text.className = "toast-message";
   text.textContent = entry.message;
+  text.title = entry.message;
   copy.appendChild(text);
   body.appendChild(copy);
 

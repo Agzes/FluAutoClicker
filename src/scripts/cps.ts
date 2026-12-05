@@ -21,7 +21,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     const minDisplay = document.getElementById('cps-min-display');
     const statusHint = document.getElementById('cps-status-hint');
     const resultText = document.getElementById('cps-result-text');
-    const retryBtn = document.getElementById('cps-retry-btn');
+    const retryBtn = document.getElementById('cps-retry-btn') as HTMLButtonElement | null;
 
     
     let mode: 'click' | 'hold' = 'click';
@@ -121,11 +121,22 @@ window.addEventListener("DOMContentLoaded", async () => {
         document.documentElement.style.setProperty('--accent-dim', dimColor);
     }
 
+    function applyReduceMotion() {
+        const value = localStorage.getItem("flu-reduce-motion") || "none";
+        if (value === "reduce" || value === "remove") {
+            document.documentElement.setAttribute("data-reduce-motion", value);
+        } else {
+            document.documentElement.removeAttribute("data-reduce-motion");
+        }
+    }
+
     window.addEventListener('storage', (e) => {
         if (e.key?.startsWith('flu-theme')) applyTheme();
+        if (e.key === "flu-reduce-motion") applyReduceMotion();
         if (e.key === WINDOW_CONTROL_ICONS_STORAGE_KEY) applyWindowControlIcons();
     });
     applyTheme();
+    applyReduceMotion();
 
     
     if (modeRow) {
@@ -174,7 +185,10 @@ window.addEventListener("DOMContentLoaded", async () => {
         if (maxDisplay) maxDisplay.textContent = '—';
         if (minDisplay) minDisplay.textContent = '—';
         if (statusHint) statusHint.textContent = t("cps.time_left", "Time left: {time}s", { time: String(duration) });
-        if (retryBtn) retryBtn.classList.remove('ready');
+        if (retryBtn) {
+            retryBtn.classList.remove('ready');
+            retryBtn.disabled = true;
+        }
 
         requestAnimationFrame(updateDisplayLoop);
 
@@ -214,7 +228,10 @@ window.addEventListener("DOMContentLoaded", async () => {
         }
 
         showRandomFact();
-        if (retryBtn) retryBtn.classList.add('ready');
+        if (retryBtn) {
+            retryBtn.classList.add('ready');
+            retryBtn.disabled = false;
+        }
         document.body.classList.remove('high-performance-mode');
     }
 
@@ -226,7 +243,10 @@ window.addEventListener("DOMContentLoaded", async () => {
         startTime = performance.now();
         if (mainDisplay) mainDisplay.textContent = t("cps.hold", "HOLD!");
         if (statusHint) statusHint.textContent = t("cps.hold_button", "Hold the button") + " • " + duration + "s timer";
-        if (retryBtn) retryBtn.classList.remove('ready');
+        if (retryBtn) {
+            retryBtn.classList.remove('ready');
+            retryBtn.disabled = true;
+        }
 
         requestAnimationFrame(updateDisplayLoop);
 
@@ -262,7 +282,10 @@ window.addEventListener("DOMContentLoaded", async () => {
         if (statusHint) statusHint.textContent = t("cps.held_format", "Held {held}s out of {total}s", { held: totalHoldSecs.toFixed(2), total: String(duration) });
 
         showRandomFact();
-        if (retryBtn) retryBtn.classList.add('ready');
+        if (retryBtn) {
+            retryBtn.classList.add('ready');
+            retryBtn.disabled = false;
+        }
         document.body.classList.remove('high-performance-mode');
     }
 
@@ -284,21 +307,15 @@ window.addEventListener("DOMContentLoaded", async () => {
             ? t("cps.ready_to_start", "READY TO START") + " • " + duration + "S"
             : t("cps.ready_to_hold", "READY TO HOLD") + " • " + duration + "S";
         showRandomFact();
-        if (retryBtn) retryBtn.classList.remove('ready');
+        if (retryBtn) {
+            retryBtn.classList.remove('ready');
+            retryBtn.disabled = true;
+        }
         document.body.classList.remove('high-performance-mode');
     }
 
     
-    clickArea?.addEventListener('mousedown', (e) => {
-        if (isFinished) return;
-        if (e.button !== 0 && e.button !== 1 && e.button !== 2) return;
-
-        if (mode !== 'click') {
-            return;
-        }
-
-        e.preventDefault();
-        const eventTime = nowFromEvent(e);
+    function recordClickPress(eventTime: number) {
         if (!isRunning && clickCount === 0) {
             startClickTest(eventTime);
             return;
@@ -310,6 +327,15 @@ window.addEventListener("DOMContentLoaded", async () => {
             lastClickTime = eventTime;
             clickCount++;
         }
+    }
+
+    clickArea?.addEventListener('mousedown', (e) => {
+        if (isFinished) return;
+        if (e.button !== 0 && e.button !== 1 && e.button !== 2) return;
+        if (mode !== 'click') return;
+
+        e.preventDefault();
+        recordClickPress(nowFromEvent(e));
     }, { capture: true });
 
     clickArea?.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -348,6 +374,46 @@ window.addEventListener("DOMContentLoaded", async () => {
             isHolding = false;
         }
     });
+
+    clickArea?.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        if (e.repeat || isFinished) return;
+
+        if (mode === 'click') {
+            recordClickPress(performance.now());
+            return;
+        }
+
+        if (!isRunning) startHoldTest();
+        if (isRunning) {
+            isHolding = true;
+            holdStartTime = performance.now();
+        }
+    });
+
+    clickArea?.addEventListener('keyup', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        if (mode === 'hold' && isHolding && isRunning) {
+            totalHoldTime += performance.now() - holdStartTime;
+            isHolding = false;
+        }
+    });
+
+    const syncPressedStates = () => {
+        document.querySelectorAll<HTMLElement>('.multi-btn').forEach((button) => {
+            button.setAttribute(
+                'aria-pressed',
+                String(button.classList.contains('active')),
+            );
+        });
+    };
+    syncPressedStates();
+    document.addEventListener(
+        'click',
+        () => requestAnimationFrame(syncPressedStates),
+        true,
+    );
 
     retryBtn?.addEventListener('click', resetTest);
     resetTest();

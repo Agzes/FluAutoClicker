@@ -192,7 +192,10 @@ function defaultConfig(): AppConfigFile {
 }
 
 function setToggleState(id: string, active: boolean) {
-    document.getElementById(id)?.classList.toggle("active", active);
+    const toggle = document.getElementById(id);
+    toggle?.classList.toggle("active", active);
+    const row = toggle?.closest<HTMLElement>('[role="switch"]');
+    if (row) row.setAttribute("aria-checked", String(active));
 }
 
 function setInputValue(id: string, value: string | number) {
@@ -846,6 +849,75 @@ function scheduleSave() {
     }, 250);
 }
 
+function initSettingsAccessibility() {
+    let labelCounter = 0;
+
+    document
+        .querySelectorAll<HTMLElement>(".settings-list-item")
+        .forEach((row) => {
+            if (row.querySelector("button, input, select, textarea, a[href]")) {
+                return;
+            }
+
+            const title = row.querySelector<HTMLElement>(
+                ".settings-item-title",
+            );
+            const labelRow = () => {
+                if (!title) return;
+                if (!title.id) {
+                    labelCounter += 1;
+                    title.id = `settings-row-${labelCounter}-label`;
+                }
+                row.setAttribute("aria-labelledby", title.id);
+            };
+
+            const toggle = row.querySelector<HTMLElement>(".drawer-toggle");
+            if (toggle) {
+                row.setAttribute("role", "switch");
+                row.setAttribute("tabindex", "0");
+                toggle.setAttribute("aria-hidden", "true");
+                labelRow();
+
+                const sync = () => {
+                    const active = toggle.classList.contains("active");
+                    row.setAttribute("aria-checked", String(active));
+                    if (row.classList.contains("disabled")) {
+                        row.setAttribute("aria-disabled", "true");
+                    } else {
+                        row.removeAttribute("aria-disabled");
+                    }
+                };
+                sync();
+
+                row.addEventListener("keydown", (event) => {
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    toggle.click();
+                });
+
+                new MutationObserver(sync).observe(toggle, {
+                    attributes: true,
+                    attributeFilter: ["class"],
+                });
+                return;
+            }
+
+            const isClickable =
+                row.matches('[style*="cursor: pointer"]') ||
+                Boolean(row.querySelector(".settings-item-arrow"));
+            if (!isClickable) return;
+
+            row.setAttribute("role", "button");
+            row.setAttribute("tabindex", "0");
+            labelRow();
+            row.addEventListener("keydown", (event) => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                row.click();
+            });
+        });
+}
+
 function initSimpleToggle(
     triggerId: string,
     toggleId: string,
@@ -912,6 +984,8 @@ export function applyReduceMotionClasses(value: string) {
 export async function initSettingsPersistence() {
     platformCapabilities =
         platformCapabilities || (await getPlatformCapabilities());
+
+    initSettingsAccessibility();
 
     window.addEventListener("flu-language-changed", () => {
         void persistCurrentSettings();

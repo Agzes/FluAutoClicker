@@ -153,6 +153,7 @@ function renderProfileList() {
     const sorted = [...filtered].sort((a, b) =>
         a.name === activeProfile ? -1 : b.name === activeProfile ? 1 : 0,
     );
+    let profileRowIndex = 0;
     for (const entry of sorted) {
         const isActive = entry.name === activeProfile;
         const item = document.createElement("div");
@@ -171,31 +172,68 @@ function renderProfileList() {
                     : ""
             }
         `;
+        const nameSpan = item.querySelector<HTMLElement>(
+            ".profile-list-name",
+        );
+        if (nameSpan) {
+            nameSpan.id = `profile-row-name-${profileRowIndex}`;
+            item.setAttribute("aria-labelledby", nameSpan.id);
+        }
+        profileRowIndex += 1;
+        item.setAttribute("role", "button");
+        item.setAttribute("tabindex", "0");
+        item.setAttribute("aria-pressed", String(isActive));
+        item.addEventListener("keydown", (event) => {
+            if (event.target !== item) return;
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            void loadProfile(entry.name);
+        });
         if (isActive) {
             const iconSpan = item.querySelector(
                 ".profile-list-icon",
             ) as HTMLElement;
             if (iconSpan) {
-                iconSpan.style.cursor = "pointer";
-                iconSpan.title = t("profiles.change_icon", "Change icon");
-                iconSpan.addEventListener("click", (e) => {
-                    e.stopPropagation();
+                const changeIcon = () => {
                     openIconPicker(
                         entry.icon || null,
                         (key) => void saveIcon(key),
                     );
+                };
+                iconSpan.style.cursor = "pointer";
+                iconSpan.title = t("profiles.change_icon", "Change icon");
+                iconSpan.setAttribute("role", "button");
+                iconSpan.setAttribute("tabindex", "0");
+                iconSpan.setAttribute("aria-label", iconSpan.title);
+                iconSpan.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    changeIcon();
+                });
+                iconSpan.addEventListener("keydown", (event) => {
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    changeIcon();
                 });
             }
             item.querySelectorAll("[data-action]").forEach((btn) => {
-                btn.addEventListener("click", (e) => {
+                const button = btn as HTMLElement;
+                const title = button.title;
+                if (title) button.setAttribute("aria-label", title);
+                button.addEventListener("click", (e) => {
                     e.stopPropagation();
-                    const action = (btn as HTMLElement).dataset.action;
+                    const action = button.dataset.action;
                     if (action === "rename") openRenameModal();
                     else if (action === "export") exportProfile();
                     else if (action === "import") importProfile();
                     else if (action === "delete") openDeleteModal();
                 });
             });
+        } else {
+            item.querySelector<HTMLElement>(".profile-list-icon")?.setAttribute(
+                "aria-hidden",
+                "true",
+            );
         }
         item.addEventListener("click", () => void loadProfile(entry.name));
         frag.appendChild(item);

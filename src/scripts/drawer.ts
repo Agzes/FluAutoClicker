@@ -236,44 +236,44 @@ function renderLicenseItem(item: LicenseItem): string {
     const links: string[] = [];
     if (item.licenseLink && item.licenseLinkAlt) {
         links.push(
-            `<span class="license-item-link" data-url="${item.licenseLink}">MIT</span>`,
+            `<button type="button" class="license-item-link" data-url="${item.licenseLink}">MIT</button>`,
         );
         links.push(
-            `<span class="license-item-link" data-url="${item.licenseLinkAlt}">Apache-2.0</span>`,
+            `<button type="button" class="license-item-link" data-url="${item.licenseLinkAlt}">Apache-2.0</button>`,
         );
         if (item.licenseLinkThird) {
             links.push(
-                `<span class="license-item-link" data-url="${item.licenseLinkThird}">zlib</span>`,
+                `<button type="button" class="license-item-link" data-url="${item.licenseLinkThird}">zlib</button>`,
             );
         }
     } else if (item.licenseLink) {
         links.push(
-            `<span class="license-item-link" data-url="${item.licenseLink}">${t("licenses.btn_license", "License")}</span>`,
+            `<button type="button" class="license-item-link" data-url="${item.licenseLink}">${t("licenses.btn_license", "License")}</button>`,
         );
     }
     if (item.link) {
         links.push(
-            `<span class="license-item-link" data-url="${item.link}">${t("licenses.btn_project", "Project")}</span>`,
+            `<button type="button" class="license-item-link" data-url="${item.link}">${t("licenses.btn_project", "Project")}</button>`,
         );
     }
     if (item.linkAlt) {
         links.push(
-            `<span class="license-item-link" data-url="${item.linkAlt}">${t("licenses.btn_mirror", "Mirror")}</span>`,
+            `<button type="button" class="license-item-link" data-url="${item.linkAlt}">${t("licenses.btn_mirror", "Mirror")}</button>`,
         );
     }
     if (item.linkArchived) {
         links.push(
-            `<span class="license-item-link" data-url="${item.linkArchived}">${t("licenses.btn_legacy", "Legacy")}</span>`,
+            `<button type="button" class="license-item-link" data-url="${item.linkArchived}">${t("licenses.btn_legacy", "Legacy")}</button>`,
         );
     }
     if (item.packageLink) {
         links.push(
-            `<span class="license-item-link" data-url="${item.packageLink}">${t("licenses.btn_package", "Package")}</span>`,
+            `<button type="button" class="license-item-link" data-url="${item.packageLink}">${t("licenses.btn_package", "Package")}</button>`,
         );
     }
     if (item.siteLink) {
         links.push(
-            `<span class="license-item-link" data-url="${item.siteLink}">${t("licenses.btn_site", "Site")}</span>`,
+            `<button type="button" class="license-item-link" data-url="${item.siteLink}">${t("licenses.btn_site", "Site")}</button>`,
         );
     }
     if (links.length > 0) {

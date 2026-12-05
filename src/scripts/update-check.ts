@@ -618,22 +618,28 @@ function bindActions() {
         void checkForUpdates(true);
     });
 
-    helpUpdatesLink?.addEventListener("click", () => {
+    const activateUpdates = () => {
         if (currentStatus === "available" && lastManifest) {
             showUpdateAvailableNotification(lastManifest, true);
         } else {
             void checkForUpdates(true);
         }
-    });
+    };
+
+    const bindUpdatesActivation = (element: HTMLElement | null) => {
+        if (!element) return;
+        element.addEventListener("click", activateUpdates);
+        element.addEventListener("keydown", (event: KeyboardEvent) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            activateUpdates();
+        });
+    };
+
+    bindUpdatesActivation(helpUpdatesLink);
 
     const versionTag = document.getElementById("app-version-tag");
-    versionTag?.addEventListener("click", () => {
-        if (currentStatus === "available" && lastManifest) {
-            showUpdateAvailableNotification(lastManifest, true);
-        } else {
-            void checkForUpdates(true);
-        }
-    });
+    bindUpdatesActivation(versionTag);
 
     openGithubButton?.addEventListener("click", () => {
         void openGitHubReleases();

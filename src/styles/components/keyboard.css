@@ -200,7 +200,7 @@
   font-family: var(--font);
   font-size: 13px;
   font-weight: 400;
-  opacity: 0.55;
+  opacity: 0.8;
   animation: keyBadgeEmptyIn 140ms ease-out both;
 }
 
@@ -245,14 +245,14 @@
     transform: translateY(2px);
   }
   to {
-    opacity: 0.55;
+    opacity: 0.8;
     transform: translateY(0);
   }
 }
 
 @keyframes keyBadgeEmptyOut {
   from {
-    opacity: 0.55;
+    opacity: 0.8;
     transform: translateY(0);
   }
   to {
@@ -269,7 +269,7 @@
   font-family: var(--font);
   font-size: 12px;
   font-weight: 400;
-  color: rgba(113, 113, 113, 1);
+  color: var(--text-muted);
   cursor: pointer;
   transition: var(--transition);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);

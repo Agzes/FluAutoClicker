@@ -385,6 +385,22 @@ export async function initHotkeysEditor() {
         const badge = row.querySelector<HTMLElement>("[data-hotkey-value]");
         if (!badge) return;
 
+        const title = row.querySelector<HTMLElement>(".hotkey-title");
+        if (title) {
+            if (!title.id) title.id = `hotkey-title-${action}`;
+            row.setAttribute("aria-labelledby", title.id);
+        }
+        if (!badge.id) badge.id = `hotkey-value-${action}`;
+        row.setAttribute("aria-describedby", badge.id);
+        row.setAttribute("role", "button");
+        row.setAttribute("tabindex", "0");
+        row.addEventListener("keydown", (event) => {
+            if (event.target !== row) return;
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            void startCapture(row, action);
+        });
+
         row.addEventListener("click", () => {
             void startCapture(row, action);
         });
