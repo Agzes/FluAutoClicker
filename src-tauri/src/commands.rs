@@ -386,6 +386,12 @@ pub async fn save_export_file(path: String, contents: String) -> Result<(), Stri
         .map_err(|e| format!("Failed to save export file: {e}"))
 }
 
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ProfileSummary {
+    pub name: String,
+    pub icon: Option<String>,
+}
+
 #[tauri::command]
 pub async fn list_profiles_cmd() -> Result<Vec<String>, String> {
     let config = crate::engine::config_store::load_config_or_default().await;
@@ -396,6 +402,20 @@ pub async fn list_profiles_cmd() -> Result<Vec<String>, String> {
         profiles.sort();
     }
     Ok(profiles)
+}
+
+#[tauri::command]
+pub async fn list_profile_summaries_cmd() -> Result<Vec<ProfileSummary>, String> {
+    let profiles = list_profiles_cmd().await?;
+    let mut summaries = Vec::with_capacity(profiles.len());
+    for name in profiles {
+        let icon = crate::engine::config_store::load_profile_file(&name)
+            .await
+            .ok()
+            .and_then(|profile| profile.icon);
+        summaries.push(ProfileSummary { name, icon });
+    }
+    Ok(summaries)
 }
 
 #[tauri::command]

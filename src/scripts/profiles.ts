@@ -99,38 +99,23 @@ function readJsonFile(onRead: (payload: unknown) => void | Promise<void>) {
     input.click();
 }
 
-async function loadAllProfiles(
-    profileNames: string[],
-): Promise<ProfileEntry[]> {
-    const entries: ProfileEntry[] = [];
-    for (const name of profileNames) {
-        entries.push({
-            name,
-            icon: (
-                await safeInvoke<ProfileFile | null>(
-                    "export_profile_cmd",
-                    { name },
-                    { fallback: null },
-                )
-            )?.icon,
-        });
-    }
-    return entries;
-}
-
 async function refreshProfiles() {
     if (isRefreshing) return;
     isRefreshing = true;
     try {
-        const [profiles, config] = await Promise.all([
-            safeInvoke<string[]>("list_profiles_cmd", undefined, {
-                fallback: ["default"],
-                notifyOnError: true,
-                errorMessage: t(
-                    "error.could_not_load_profiles",
-                    "Could not load profiles",
-                ),
-            }),
+        const [summaries, config] = await Promise.all([
+            safeInvoke<Array<{ name: string; icon?: string | null }>>(
+                "list_profile_summaries_cmd",
+                undefined,
+                {
+                    fallback: [{ name: "default", icon: null }],
+                    notifyOnError: true,
+                    errorMessage: t(
+                        "error.could_not_load_profiles",
+                        "Could not load profiles",
+                    ),
+                },
+            ),
             safeInvoke<AppConfigFile>("load_app_config", undefined, {
                 fallback: { active_profile: "default" } as AppConfigFile,
                 notifyOnError: true,
@@ -140,10 +125,15 @@ async function refreshProfiles() {
                 ),
             }),
         ]);
-        activeProfile = profiles.includes(config.active_profile || "")
+        const entries: ProfileEntry[] = summaries.map((entry) => ({
+            name: entry.name,
+            icon: entry.icon ?? undefined,
+        }));
+        const profileNames = entries.map((entry) => entry.name);
+        activeProfile = profileNames.includes(config.active_profile || "")
             ? config.active_profile!
-            : profiles[0] || "default";
-        profileEntries = await loadAllProfiles(profiles);
+            : profileNames[0] || "default";
+        profileEntries = entries;
         renderProfileList();
     } finally {
         isRefreshing = false;

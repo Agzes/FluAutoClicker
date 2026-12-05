@@ -884,6 +884,7 @@ pub fn run() {
             import_app_config,
             save_export_file,
             list_profiles_cmd,
+            list_profile_summaries_cmd,
             save_profile_cmd,
             load_profile_cmd,
             export_profile_cmd,
