@@ -168,6 +168,109 @@ function formatPublishedDate(value?: string): string {
     return t("updates.published_prefix", "Published: {date}", { date: formatted });
 }
 
+function appendInlineMarkdown(parent: HTMLElement, text: string) {
+    const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/g;
+    let lastIndex = 0;
+    let match: RegExpExecArray | null;
+
+    while ((match = tokenRegex.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+            parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+        }
+
+        const token = match[0];
+        if (token.startsWith("**") && token.endsWith("**")) {
+            const strong = document.createElement("strong");
+            strong.textContent = token.slice(2, -2);
+            parent.appendChild(strong);
+        } else if (token.startsWith("`") && token.endsWith("`")) {
+            const code = document.createElement("code");
+            code.textContent = token.slice(1, -1);
+            parent.appendChild(code);
+        } else if (token.startsWith("[")) {
+            const linkMatch = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(token);
+            if (linkMatch) {
+                const anchor = document.createElement("a");
+                anchor.textContent = linkMatch[1];
+                anchor.href = linkMatch[2];
+                anchor.rel = "noopener noreferrer";
+                anchor.addEventListener("click", (event) => {
+                    event.preventDefault();
+                    void openUrl(linkMatch[2]);
+                });
+                parent.appendChild(anchor);
+            } else {
+                parent.appendChild(document.createTextNode(token));
+            }
+        }
+
+        lastIndex = tokenRegex.lastIndex;
+    }
+
+    if (lastIndex < text.length) {
+        parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+    }
+}
+
+function renderReleaseNotes(container: HTMLElement, markdown: string, footerText?: string) {
+    container.textContent = "";
+    const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+    let list: HTMLUListElement | null = null;
+
+    const flushList = () => {
+        if (list) {
+            container.appendChild(list);
+            list = null;
+        }
+    };
+
+    for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) {
+            flushList();
+            continue;
+        }
+
+        const bulletMatch = /^[-*]\s+(.+)$/.exec(line);
+        if (bulletMatch) {
+            if (!list) {
+                list = document.createElement("ul");
+                list.style.margin = "4px 0 4px 16px";
+                list.style.padding = "0";
+            }
+            const li = document.createElement("li");
+            appendInlineMarkdown(li, bulletMatch[1]);
+            list.appendChild(li);
+            continue;
+        }
+
+        flushList();
+        const headingMatch = /^#{1,3}\s+(.+)$/.exec(line);
+        if (headingMatch) {
+            const heading = document.createElement("div");
+            heading.style.fontWeight = "600";
+            heading.style.marginTop = "4px";
+            appendInlineMarkdown(heading, headingMatch[1]);
+            container.appendChild(heading);
+            continue;
+        }
+
+        const paragraph = document.createElement("div");
+        appendInlineMarkdown(paragraph, line);
+        container.appendChild(paragraph);
+    }
+
+    flushList();
+
+    if (footerText) {
+        const footer = document.createElement("div");
+        footer.style.opacity = "0.8";
+        footer.style.marginTop = "4px";
+        footer.textContent = footerText;
+        container.appendChild(footer);
+    }
+}
+
 function updateLatestBuildDetails(manifest?: UpdateManifest | null) {
     const latestVersion = document.getElementById("updates-latest-version");
     const releaseNotes = document.getElementById("updates-release-notes");
@@ -181,9 +284,12 @@ function updateLatestBuildDetails(manifest?: UpdateManifest | null) {
     }
 
     latestVersion.textContent = t("updates.latest_build", "Latest published build: v{version}", { version: normalizeVersion(manifest.version) });
-    releaseNotes.textContent = manifest.notes?.trim()
-        ? `${manifest.notes.trim()} ${formatPublishedDate(manifest.pub_date)}`
-        : formatPublishedDate(manifest.pub_date);
+    const publishedText = formatPublishedDate(manifest.pub_date);
+    if (manifest.notes?.trim()) {
+        renderReleaseNotes(releaseNotes, manifest.notes.trim(), publishedText);
+    } else {
+        releaseNotes.textContent = publishedText;
+    }
 }
 
 function renderHelpButtonStatus(status: UpdateStatus) {
@@ -395,9 +501,12 @@ function updateModalText(manifest: UpdateManifest) {
     }
 
     if (notesLabel) {
-        notesLabel.textContent =
-            manifest.notes?.trim() ||
-            t("updates.modal.default_notes", "A newer FluAutoClicker build is available.");
+        const notes = manifest.notes?.trim();
+        if (notes) {
+            renderReleaseNotes(notesLabel, notes);
+        } else {
+            notesLabel.textContent = t("updates.modal.default_notes", "A newer FluAutoClicker build is available.");
+        }
     }
 
     if (currentLabel) {
