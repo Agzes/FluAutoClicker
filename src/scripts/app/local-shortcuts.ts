@@ -64,6 +64,56 @@ function normalizeMainKey(event: KeyboardEvent): string | null {
     return key.replace(/\s+/g, "");
 }
 
+function normalizeShortcutToken(token: string): string {
+    const trimmed = token.trim();
+    const lower = trimmed.toLowerCase();
+    if (lower === "ctrl" || lower === "control" || lower === "commandorcontrol") {
+        return "Ctrl";
+    }
+    if (lower === "shift") return "Shift";
+    if (lower === "alt" || lower === "option") return "Alt";
+    if (lower === "win" || lower === "meta" || lower === "super" || lower === "cmd" || lower === "command") {
+        return "Win";
+    }
+    if (/^key([a-z])$/i.test(trimmed)) return trimmed.slice(3).toUpperCase();
+    if (/^digit([0-9])$/i.test(trimmed)) return trimmed.slice(5);
+    if (/^f([1-9]|1[0-9]|2[0-4])$/i.test(trimmed)) return trimmed.toUpperCase();
+    if (lower === "space") return "Space";
+    if (trimmed.length === 1) return trimmed.toUpperCase();
+    return trimmed;
+}
+
+function normalizeShortcutString(raw: string): string {
+    const parts = raw
+        .split("+")
+        .map(normalizeShortcutToken)
+        .filter(Boolean);
+    const mods = new Set<string>();
+    let main = "";
+    for (const part of parts) {
+        if (part === "Ctrl" || part === "Shift" || part === "Alt" || part === "Win") {
+            mods.add(part);
+        } else {
+            main = part;
+        }
+    }
+    if (!main) return "";
+    const ordered: string[] = [];
+    if (mods.has("Ctrl")) ordered.push("Ctrl");
+    if (mods.has("Shift")) ordered.push("Shift");
+    if (mods.has("Alt")) ordered.push("Alt");
+    if (mods.has("Win")) ordered.push("Win");
+    ordered.push(main);
+    return ordered.join("+");
+}
+
+function hasModifierOrFunctionKey(normalizedShortcut: string): boolean {
+    if (!normalizedShortcut) return false;
+    const parts = normalizedShortcut.split("+");
+    if (parts.length > 1) return true;
+    return /^F([1-9]|1[0-9]|2[0-4])$/.test(parts[0] ?? "");
+}
+
 function buildShortcut(event: KeyboardEvent): string | null {
     const main = normalizeMainKey(event);
     if (!main) return null;
@@ -86,7 +136,12 @@ export function initLocalShortcuts() {
 
     const updateHotkeys = async () => {
         try {
-            hotkeys = await invoke<RuntimeHotkeys>("get_hotkeys");
+            const fetched = await invoke<RuntimeHotkeys>("get_hotkeys");
+            hotkeys = {
+                toggle_start_stop: normalizeShortcutString(fetched.toggle_start_stop),
+                pick_position: normalizeShortcutString(fetched.pick_position),
+                toggle_macro_recording: normalizeShortcutString(fetched.toggle_macro_recording),
+            };
         } catch (error) {
             console.error("Failed to fetch hotkeys for local intercept", error);
         }
@@ -95,6 +150,10 @@ export function initLocalShortcuts() {
     void updateHotkeys();
 
     void listen("settings-applied", () => {
+        void updateHotkeys();
+    });
+
+    void listen("hotkeys-updated", () => {
         void updateHotkeys();
     });
 
@@ -112,7 +171,7 @@ export function initLocalShortcuts() {
         if (isCapturing()) return;
 
         const shortcut = buildShortcut(event);
-        if (!shortcut) return;
+        if (!shortcut || !hasModifierOrFunctionKey(shortcut)) return;
 
         if (shortcut === hotkeys.toggle_start_stop) {
             event.preventDefault();
