@@ -424,6 +424,17 @@ function applyImportedMacroSettings(payload: unknown) {
 }
 
 function initMacroEventListeners(recordButton: HTMLElement | null) {
+    let highlightFrameId: number | null = null;
+    const scheduleHighlightUpdate = () => {
+        if (highlightFrameId !== null) {
+            return;
+        }
+        highlightFrameId = requestAnimationFrame(() => {
+            highlightFrameId = null;
+            updateCurrentActionHighlight();
+        });
+    };
+
     void listen<{ action_id?: unknown }>("macro-step-changed", (event) => {
         const rawId = event.payload?.action_id;
         if (rawId === null || rawId === undefined) {
@@ -439,13 +450,17 @@ function initMacroEventListeners(recordButton: HTMLElement | null) {
             return;
         }
 
-        updateCurrentActionHighlight();
+        scheduleHighlightUpdate();
     });
 
     void listen<{ state?: string }>("macro-status-changed", (event) => {
         const state = String(event.payload?.state || "");
         setMacroRecordingState(recordButton, state === "recording");
         if (state === "stopped" || state === "error") {
+            if (highlightFrameId !== null) {
+                cancelAnimationFrame(highlightFrameId);
+                highlightFrameId = null;
+            }
             macroState.currentPlayingActionId = null;
             updateCurrentActionHighlight();
         }

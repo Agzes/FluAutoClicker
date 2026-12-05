@@ -1165,17 +1165,27 @@ export function updateCurrentActionHighlight() {
         return;
     }
 
-    listContainer.querySelectorAll(".macro-action-item").forEach((element) => {
-        const item = element as HTMLElement;
-        const id = Number(item.getAttribute("data-action-id"));
-        const isPlaying =
-            macroState.currentPlayingActionId !== null &&
-            id === macroState.currentPlayingActionId;
-        item.classList.toggle("playing", isPlaying);
-        if (isPlaying) {
-            item.scrollIntoView({ block: "nearest", behavior: "smooth" });
-        }
-    });
+    const activeId = macroState.currentPlayingActionId;
+    listContainer
+        .querySelectorAll(".macro-action-item.playing")
+        .forEach((element) => {
+            const id = Number(element.getAttribute("data-action-id"));
+            if (activeId === null || id !== activeId) {
+                element.classList.remove("playing");
+            }
+        });
+
+    if (activeId === null) {
+        return;
+    }
+
+    const target = listContainer.querySelector<HTMLElement>(
+        `.macro-action-item[data-action-id="${activeId}"]`,
+    );
+    if (target) {
+        target.classList.add("playing");
+        target.scrollIntoView({ block: "nearest", behavior: "auto" });
+    }
 }
 
 export async function loadActionsFromBackend(
