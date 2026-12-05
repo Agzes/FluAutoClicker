@@ -110,10 +110,20 @@ function applySpecificSelectors(): void {
 
   const modeTabs = document.querySelectorAll<HTMLElement>(".mode-tabs .tab");
   modeTabs.forEach((tab) => {
-    if (tab.hasAttribute("data-i18n")) {
-      setTextContent(tab, tab.getAttribute("data-i18n")!);
+    const label = tab.querySelector<HTMLElement>(".tab-label");
+    const key = label?.getAttribute("data-i18n") || tab.getAttribute("data-i18n");
+    if (key) {
+      const translated = t(key, label?.textContent || tab.textContent || "");
+      if (label) {
+        label.textContent = translated;
+      } else {
+        tab.textContent = translated;
+      }
+      tab.title = translated;
+      tab.setAttribute("aria-label", translated);
     }
   });
+  window.dispatchEvent(new CustomEvent("flu-mode-tabs-layout"));
 
   const hotkeyRows = document.querySelectorAll<HTMLElement>('.hotkey-list-item[data-hotkey-action]');
   hotkeyRows.forEach((row) => {

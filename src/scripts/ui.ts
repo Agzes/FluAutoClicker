@@ -384,8 +384,108 @@ export function initTabs(
     const sections = document.querySelectorAll<HTMLElement>(".content-section");
 
     if (tabContainer) {
-        const activeTab = tabContainer.querySelector(".tab.active");
-        if (activeTab) createSlideIndicatorFn(tabContainer, activeTab, true);
+        let cachedFullWidth = 0;
+        const syncTabLabelWidths = () => {
+            tabs.forEach((tab) => {
+                const label = tab.querySelector<HTMLElement>(".tab-label");
+                if (!label) return;
+                label.style.removeProperty("--tab-label-w");
+                const prevWeight = label.style.fontWeight;
+                label.style.fontWeight = "500";
+                const naturalWidth = Math.ceil(
+                    Math.max(
+                        label.scrollWidth,
+                        label.getBoundingClientRect().width,
+                    ),
+                ) + 2;
+                label.style.fontWeight = prevWeight;
+                if (naturalWidth > 2) {
+                    label.style.setProperty("--tab-label-w", `${naturalWidth}px`);
+                }
+            });
+        };
+
+        const measureFullWidth = () => {
+            const wasCompact = tabContainer.classList.contains("compact");
+            if (wasCompact) {
+                tabContainer.classList.remove("compact");
+            }
+            syncTabLabelWidths();
+            cachedFullWidth = tabContainer.offsetWidth;
+            if (wasCompact) {
+                tabContainer.classList.add("compact");
+            }
+        };
+
+        const updateModeTabsCompact = (remeasure = false) => {
+            const header = tabContainer.closest("header");
+            if (!header) return;
+
+            if (remeasure || cachedFullWidth === 0) {
+                measureFullWidth();
+            }
+
+            const titleGroup = header.querySelector<HTMLElement>(".title-group");
+            const windowControls =
+                header.querySelector<HTMLElement>(".window-controls");
+            const leftSpace = (titleGroup?.offsetWidth ?? 0) + 14;
+            const rightSpace = (windowControls?.offsetWidth ?? 0) + 14;
+            const availableWidth =
+                header.clientWidth - 2 * Math.max(leftSpace, rightSpace);
+
+            const shouldCompact = cachedFullWidth > availableWidth;
+            const changed =
+                tabContainer.classList.contains("compact") !== shouldCompact;
+            tabContainer.classList.toggle("compact", shouldCompact);
+
+            if (changed) {
+                const activeTab = tabContainer.querySelector(".tab.active");
+                if (activeTab) {
+                    createSlideIndicatorFn(tabContainer, activeTab, true);
+                }
+            }
+        };
+
+        updateModeTabsCompact(true);
+
+        const header = tabContainer.closest("header");
+        let indicatorResetTimer: ReturnType<typeof setTimeout> | null = null;
+        if (typeof ResizeObserver !== "undefined") {
+            if (header) {
+                const headerObserver = new ResizeObserver(() => {
+                    updateModeTabsCompact(false);
+                });
+                headerObserver.observe(header);
+            }
+
+            const tabObserver = new ResizeObserver(() => {
+                const activeTab = tabContainer.querySelector(".tab.active");
+                const indicator =
+                    tabContainer.querySelector<HTMLElement>(".slide-indicator");
+                if (!activeTab || !indicator) return;
+
+                indicator.classList.add("no-transition");
+                updateIndicatorFn(tabContainer, activeTab);
+                if (indicatorResetTimer) {
+                    clearTimeout(indicatorResetTimer);
+                }
+                indicatorResetTimer = setTimeout(() => {
+                    indicator.classList.remove("no-transition");
+                    indicatorResetTimer = null;
+                }, 60);
+            });
+            tabs.forEach((tab) => tabObserver.observe(tab));
+        }
+
+        window.addEventListener("flu-mode-tabs-layout", () => {
+            updateModeTabsCompact(true);
+        });
+        document.fonts?.ready.then(() => {
+            updateModeTabsCompact(true);
+        });
+        window.addEventListener("resize", () => {
+            updateModeTabsCompact(false);
+        });
     }
 
     tabContainer?.addEventListener("keydown", (event: KeyboardEvent) => {
