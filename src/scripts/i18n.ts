@@ -101,7 +101,12 @@ function applySpecificSelectors(): void {
   setText('#profiles-btn .footer-label', tr["footer.profiles"]);
   setText('#help-btn .footer-label', tr["footer.help"]);
 
-  setText('#start-btn .start-label', tr["start.start"]);
+  const isStartRunning =
+    document.getElementById("start-btn")?.classList.contains("running") ?? false;
+  setText(
+    "#start-btn .start-label",
+    isStartRunning ? tr["start.stop"] : tr["start.start"],
+  );
 
   const modeTabs = document.querySelectorAll<HTMLElement>(".mode-tabs .tab");
   modeTabs.forEach((tab) => {
