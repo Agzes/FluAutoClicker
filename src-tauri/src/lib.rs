@@ -7,7 +7,6 @@ use std::sync::Arc;
 
 use crate::commands::*;
 use crate::engine::config_store::AppConfigFile;
-use crate::engine::macro_engine::recording::record_local_macro_event;
 use crate::engine::macro_engine::types::MacroPlayerState;
 use crate::engine::state::{
     AppState, ClickMode, ClickType, HoldUnit, HotkeyAction, JigglerPattern, KeyboardModifier,
@@ -837,9 +836,8 @@ pub fn run() {
                 .build(),
         )
         .plugin(tauri_plugin_cli::init())
-        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             let s = app.state::<Arc<AppState>>();
-            let _ = app.emit("cli-event", &args);
             handle_cli_matches(app, s.inner());
         }))
         .manage(state_clone)
@@ -952,7 +950,6 @@ pub fn run() {
             pick_cursor_position,
             start_macro_recording,
             stop_macro_recording,
-            record_local_macro_event,
             get_hotkeys,
             get_platform_capabilities,
             suspend_hotkeys,

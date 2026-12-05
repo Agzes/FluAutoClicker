@@ -218,24 +218,18 @@ fn ozone_is_selected(state: &Arc<AppState>) -> bool {
         && current_jiggler_pattern(state) == JigglerPattern::OZone
 }
 
-pub(crate) fn set_ozone_anchor(state: &Arc<AppState>, app: &AppHandle, x: i32, y: i32) {
+pub(crate) fn set_ozone_anchor(state: &Arc<AppState>, x: i32, y: i32) {
     state.ozone_center_x.store(x, Ordering::SeqCst);
     state.ozone_center_y.store(y, Ordering::SeqCst);
     state.ozone_anchor_ready.store(true, Ordering::SeqCst);
     state
         .ozone_wait_for_click_anchor
         .store(false, Ordering::SeqCst);
-
-    let radius = state.jiggler_distance.load(Ordering::SeqCst);
-    let _ = app.emit(
-        "ozone-anchor-changed",
-        serde_json::json!({ "x": x, "y": y, "radius": radius }),
-    );
 }
 
 pub(crate) fn capture_pending_ozone_anchor(
     state: &Arc<AppState>,
-    app: &AppHandle,
+    _app: &AppHandle,
     position: Option<(i32, i32)>,
 ) {
     if !state
@@ -250,7 +244,7 @@ pub(crate) fn capture_pending_ozone_anchor(
     }
 
     if let Some((x, y)) = position.or_else(|| current_cursor_position().ok()) {
-        set_ozone_anchor(state, app, x, y);
+        set_ozone_anchor(state, x, y);
     }
 }
 
@@ -280,7 +274,7 @@ pub(crate) fn prepare_ozone_for_clicker_start(
     }
 
     if let Ok((x, y)) = current_cursor_position() {
-        set_ozone_anchor(state, app, x, y);
+        set_ozone_anchor(state, x, y);
     }
 }
 

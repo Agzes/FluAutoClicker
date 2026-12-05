@@ -1,5 +1,4 @@
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { notify } from "./notifications";
 import { initJigglerPreview } from "./jiggler-preview";
@@ -507,15 +506,6 @@ export function initJiggler() {
             false,
             true,
         );
-    });
-
-    void listen("jiggler-status-changed", (event) => {
-        const payload = event.payload as { active?: boolean };
-        const active = Boolean(payload?.active);
-        jigglerToggle?.classList.toggle("active", active);
-        document
-            .getElementById("jiggler-btn")
-            ?.classList.toggle("active", active);
     });
 }
 
