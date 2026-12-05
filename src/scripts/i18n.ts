@@ -149,6 +149,7 @@ export function setLanguage(code: string): void {
   localStorage.setItem(STORAGE_KEY, langCode);
   sessionStorage.setItem("flu-language-pending-reload", "1");
   applyTranslations();
+  window.dispatchEvent(new CustomEvent("flu-language-changed", { detail: { language: langCode } }));
 }
 
 function setLanguageFromStorage(): void {

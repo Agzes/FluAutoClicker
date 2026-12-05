@@ -903,6 +903,10 @@ export async function initSettingsPersistence() {
     platformCapabilities =
         platformCapabilities || (await getPlatformCapabilities());
 
+    window.addEventListener("flu-language-changed", () => {
+        void persistCurrentSettings();
+    });
+
     initSimpleToggle(
         "autostart-trigger",
         "autostart-toggle",

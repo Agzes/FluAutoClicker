@@ -6,6 +6,7 @@ import { initJigglerPreview } from "./jiggler-preview";
 import { ensureUinputPermissionsForFeature } from "./uinput-permissions";
 import { updateSliderFill } from "./utils";
 import { t } from "./i18n";
+import { persistCurrentSettings } from "./settings-persistence";
 import { LICENSE_CATEGORIES } from "../data/licenses";
 import type { LicenseItem } from "../data/licenses";
 
@@ -143,7 +144,9 @@ export function closeDrawer() {
     try {
         if (sessionStorage.getItem("flu-language-pending-reload") === "1") {
             sessionStorage.removeItem("flu-language-pending-reload");
-            window.location.reload();
+            void persistCurrentSettings().finally(() => {
+                window.location.reload();
+            });
         }
     } catch {}
 }
