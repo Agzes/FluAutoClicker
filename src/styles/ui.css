@@ -3,33 +3,7 @@
     border-radius: var(--radius);
     padding: 6px 5px 5px;
     margin-bottom: 5px;
-    animation: rowSlideUp var(--slide-transition) both;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
-}
-
-.section-row:nth-child(1) {
-    animation-delay: 0ms;
-}
-.section-row:nth-child(2) {
-    animation-delay: 30ms;
-}
-.section-row:nth-child(3) {
-    animation-delay: 60ms;
-}
-.section-row:nth-child(4) {
-    animation-delay: 90ms;
-}
-.section-row:nth-child(5) {
-    animation-delay: 120ms;
-}
-.section-row:nth-child(6) {
-    animation-delay: 150ms;
-}
-.section-row:nth-child(7) {
-    animation-delay: 180ms;
-}
-.section-row:nth-child(8) {
-    animation-delay: 210ms;
 }
 
 .time-inputs-row {
@@ -96,7 +70,7 @@
 }
 
 .time-input-wrap input:focus {
-    color: var(--accent);
+    color: inherit;
 }
 
 .time-label {
@@ -408,7 +382,7 @@
 }
 
 .coord-input-box input:focus {
-    color: var(--accent);
+    color: inherit;
 }
 
 .pick-btn {
@@ -728,11 +702,6 @@
     box-sizing: border-box;
 }
 
-.icon-search-input:focus {
-    background: color-mix(in srgb, var(--control-dark) 50%, var(--control-bg));
-    color: var(--text);
-}
-
 .icon-grid {
     display: grid;
     grid-template-columns: repeat(8, 1fr);
@@ -741,11 +710,6 @@
     max-height: 180px;
     overflow-y: auto;
     overflow-x: hidden;
-    scrollbar-width: none;
-}
-
-.icon-grid::-webkit-scrollbar {
-    display: none;
 }
 
 .icon-cell {
@@ -924,7 +888,7 @@
 }
 
 .main-action-btn.running .start-cps {
-    color: rgba(255, 255, 255, 0.8);
+    color: #ffffff;
 }
 
 .segmented-control {
@@ -1166,5 +1130,5 @@ input:checked + .slider-toggle:before {
 }
 
 .num-input:focus {
-    color: var(--accent);
+    color: inherit;
 }

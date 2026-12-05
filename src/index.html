@@ -20,16 +20,43 @@
                     ></span
                 >
             </div>
-            <nav class="mode-tabs">
-                <div class="tab active" data-tab="mouse" data-i18n="tab.mouse">
+            <nav class="mode-tabs" role="tablist" aria-label="Automation modes">
+                <button
+                    type="button"
+                    id="tab-mouse"
+                    class="tab active"
+                    role="tab"
+                    aria-selected="true"
+                    aria-controls="mouse-section"
+                    data-tab="mouse"
+                    data-i18n="tab.mouse"
+                >
                     Mouse
-                </div>
-                <div class="tab" data-tab="keyboard" data-i18n="tab.keyboard">
+                </button>
+                <button
+                    type="button"
+                    id="tab-keyboard"
+                    class="tab"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="keyboard-section"
+                    data-tab="keyboard"
+                    data-i18n="tab.keyboard"
+                >
                     Keyboard
-                </div>
-                <div class="tab" data-tab="macro" data-i18n="tab.macro">
+                </button>
+                <button
+                    type="button"
+                    id="tab-macro"
+                    class="tab"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="macro-section"
+                    data-tab="macro"
+                    data-i18n="tab.macro"
+                >
                     Macro
-                </div>
+                </button>
             </nav>
             <div class="window-controls">
                 <button class="control-btn" id="minimize-btn" title="Minimize">
@@ -61,7 +88,12 @@
 
         <main id="app">
             <div id="content">
-                <section id="mouse-section" class="content-section active">
+                <section
+                    id="mouse-section"
+                    class="content-section active"
+                    role="tabpanel"
+                    aria-labelledby="tab-mouse"
+                >
                     <div class="section-row">
                         <div class="time-inputs-row">
                             <div class="time-input-box">
@@ -420,7 +452,12 @@
                     <div style="height: 10px"></div>
                 </section>
 
-                <section id="keyboard-section" class="content-section">
+                <section
+                    id="keyboard-section"
+                    class="content-section"
+                    role="tabpanel"
+                    aria-labelledby="tab-keyboard"
+                >
                     <div class="section-row">
                         <div class="time-inputs-row">
                             <div class="time-input-box">
@@ -851,7 +888,12 @@
                     </div>
                 </section>
 
-                <section id="macro-section" class="content-section">
+                <section
+                    id="macro-section"
+                    class="content-section"
+                    role="tabpanel"
+                    aria-labelledby="tab-macro"
+                >
                     <div class="section-row" style="padding: 6px 5px 5px">
                         <div class="feature-buttons-row">
                             <button
@@ -2460,10 +2502,24 @@
 
                             <div class="drawer-section" id="section-profiles">
                                 <div class="settings-items-list">
-                                    <div
-                                        id="profiles-list"
-                                        class="profiles-list"
-                                    ></div>
+                                    <div class="scroll-shell profiles-scroll-shell">
+                                        <div
+                                            id="profiles-list"
+                                            class="profiles-list"
+                                        ></div>
+                                        <div
+                                            class="macro-scrollbar"
+                                            id="profiles-scrollbar"
+                                            role="scrollbar"
+                                            aria-controls="profiles-list"
+                                            aria-orientation="vertical"
+                                        >
+                                            <div
+                                                class="macro-scrollbar-thumb"
+                                                id="profiles-scrollbar-thumb"
+                                            ></div>
+                                        </div>
+                                    </div>
 
                                     <div class="profiles-create-sticky">
                                         <div class="profile-search-row">
@@ -2633,33 +2689,50 @@
 
                             <div class="drawer-section" id="section-licenses">
                                 <div class="settings-items-list">
-                                    <div class="licenses-scroll-area">
+                                    <div class="scroll-shell">
                                         <div
-                                            class="settings-group-title"
-                                            data-group="Licenses"
-                                        ></div>
-                                        <div id="licenses-container"></div>
-                                        <div class="license-footer">
-                                            <div class="license-heart">
-                                                <span class="icon"
-                                                    >&#57586;</span
+                                            class="licenses-scroll-area"
+                                            id="licenses-scroll-area"
+                                        >
+                                            <div
+                                                class="settings-group-title"
+                                                data-group="Licenses"
+                                            ></div>
+                                            <div id="licenses-container"></div>
+                                            <div class="license-footer">
+                                                <div class="license-heart">
+                                                    <span class="icon"
+                                                        >&#57586;</span
+                                                    >
+                                                </div>
+                                                <div
+                                                    class="license-footer-title"
+                                                    data-i18n="licenses.heart_title"
                                                 >
+                                                    We love open-source!
+                                                </div>
+                                                <div
+                                                    class="license-footer-text"
+                                                    data-i18n="licenses.heart_desc"
+                                                >
+                                                    FluAutoClicker appreciates
+                                                    every open-source project that
+                                                    makes this possible. Free to
+                                                    use for everyone.
+                                                </div>
                                             </div>
+                                        </div>
+                                        <div
+                                            class="macro-scrollbar"
+                                            id="licenses-scrollbar"
+                                            role="scrollbar"
+                                            aria-controls="licenses-scroll-area"
+                                            aria-orientation="vertical"
+                                        >
                                             <div
-                                                class="license-footer-title"
-                                                data-i18n="licenses.heart_title"
-                                            >
-                                                We love open-source!
-                                            </div>
-                                            <div
-                                                class="license-footer-text"
-                                                data-i18n="licenses.heart_desc"
-                                            >
-                                                FluAutoClicker appreciates every
-                                                open-source project that makes
-                                                this possible. Free to use for
-                                                everyone.
-                                            </div>
+                                                class="macro-scrollbar-thumb"
+                                                id="licenses-scrollbar-thumb"
+                                            ></div>
                                         </div>
                                     </div>
                                 </div>
@@ -3774,6 +3847,18 @@
                                 </div>
                             </div>
                         </div>
+                        <div
+                            class="macro-scrollbar"
+                            id="drawer-scrollbar"
+                            role="scrollbar"
+                            aria-controls="drawer-sections-wrapper"
+                            aria-orientation="vertical"
+                        >
+                            <div
+                                class="macro-scrollbar-thumb"
+                                id="drawer-scrollbar-thumb"
+                            ></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -4289,7 +4374,21 @@
                                     data-i18n-placeholder="font.search_placeholder"
                                 />
                             </div>
-                            <div class="font-list" id="font-list"></div>
+                            <div class="scroll-shell">
+                                <div class="font-list" id="font-list"></div>
+                                <div
+                                    class="macro-scrollbar"
+                                    id="font-scrollbar"
+                                    role="scrollbar"
+                                    aria-controls="font-list"
+                                    aria-orientation="vertical"
+                                >
+                                    <div
+                                        class="macro-scrollbar-thumb"
+                                        id="font-scrollbar-thumb"
+                                    ></div>
+                                </div>
+                            </div>
                             <button
                                 class="font-import-btn"
                                 id="font-import-btn"
@@ -4365,7 +4464,24 @@
 
                     <div class="drawer-modal-body">
                         <div class="drawer-modal-picker-wrap">
-                            <div class="language-list" id="language-list"></div>
+                            <div class="scroll-shell">
+                                <div
+                                    class="language-list"
+                                    id="language-list"
+                                ></div>
+                                <div
+                                    class="macro-scrollbar"
+                                    id="language-scrollbar"
+                                    role="scrollbar"
+                                    aria-controls="language-list"
+                                    aria-orientation="vertical"
+                                >
+                                    <div
+                                        class="macro-scrollbar-thumb"
+                                        id="language-scrollbar-thumb"
+                                    ></div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -4441,7 +4557,21 @@
                                     data-i18n-placeholder="profiles.search_icons"
                                 />
                             </div>
-                            <div class="icon-grid" id="icon-grid"></div>
+                            <div class="scroll-shell">
+                                <div class="icon-grid" id="icon-grid"></div>
+                                <div
+                                    class="macro-scrollbar"
+                                    id="icon-scrollbar"
+                                    role="scrollbar"
+                                    aria-controls="icon-grid"
+                                    aria-orientation="vertical"
+                                >
+                                    <div
+                                        class="macro-scrollbar-thumb"
+                                        id="icon-scrollbar-thumb"
+                                    ></div>
+                                </div>
+                            </div>
                             <div
                                 class="icon-picker-selected"
                                 id="icon-picker-selected"

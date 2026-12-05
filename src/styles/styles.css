@@ -8,3 +8,119 @@
 @import './components/features.css';
 @import './components/macro.css';
 @import './components/stop-button.css';
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+[role="switch"]:focus-visible,
+[role="tab"]:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+input:not([type="checkbox"], [type="radio"], [type="range"]):focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+    outline: none;
+}
+
+.scroll-shell {
+    position: relative;
+}
+
+.profiles-scroll-shell {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.drawer-content-wrap-inner {
+    position: relative;
+}
+
+.drawer-sections-wrapper,
+.licenses-scroll-area,
+.profiles-list,
+.font-list,
+.language-list,
+.icon-grid {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.drawer-sections-wrapper::-webkit-scrollbar,
+.licenses-scroll-area::-webkit-scrollbar,
+.profiles-list::-webkit-scrollbar,
+.font-list::-webkit-scrollbar,
+.language-list::-webkit-scrollbar,
+.icon-grid::-webkit-scrollbar {
+    display: none;
+}
+
+.scroll-shell > .macro-scrollbar {
+    top: 6px;
+    bottom: 6px;
+    right: 8px;
+}
+
+.scroll-shell:has(> .language-list) > .macro-scrollbar {
+    top: 8px;
+    bottom: 6px;
+}
+
+.scroll-shell:has(> .font-list) > .macro-scrollbar {
+    top: 0;
+    bottom: 0;
+}
+
+.scroll-shell:has(> .icon-grid) > .macro-scrollbar {
+    top: 0;
+    bottom: 4px;
+}
+
+.scroll-shell:has(> .profiles-list) > .macro-scrollbar {
+    top: 2px;
+    right: 3px;
+    bottom: 2px;
+}
+
+.scroll-shell:has(> .licenses-scroll-area) > .macro-scrollbar {
+    top: 0;
+    right: 3px;
+    bottom: 8px;
+}
+
+.scroll-shell:has(> .macro-scrollbar.visible) > .language-list,
+.scroll-shell:has(> .macro-scrollbar.visible) > .font-list {
+    padding-right: 17px;
+}
+
+.scroll-shell:has(> .macro-scrollbar.visible) > .icon-grid {
+    padding-right: 16px;
+}
+
+.scroll-shell:has(> .macro-scrollbar.visible) > .profiles-list {
+    padding-right: 12px;
+}
+
+.scroll-shell:has(> .macro-scrollbar.visible) > .licenses-scroll-area {
+    padding-right: 11px;
+}
+
+.drawer-content-wrap-inner:has(#drawer-scrollbar.visible)
+    .drawer-sections-wrapper {
+    padding-right: 16px;
+}
+
+#drawer-scrollbar {
+    top: 15px;
+    right: 16px;
+    bottom: 11px;
+}
+
+.scroll-shell > .macro-scrollbar,
+#drawer-scrollbar {
+    background: var(--surface);
+}
