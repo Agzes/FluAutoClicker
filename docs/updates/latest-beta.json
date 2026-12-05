@@ -1,6 +1,6 @@
 {
-    "version": "0.1.0-beta.8",
-    "notes": "Multi-language support with 9 languages, font customization options, redesigned profile section, acrylic blur effect update, licenses drawer section, raw move mode for mouse actions, and time input layout redesign.",
-    "pub_date": "2026-07-15T00:00:00Z",
-    "github_url": "https://github.com/Agzes/FluAutoClicker/releases/tag/v.0.1.0-beta.8"
+    "version": "0.1.0-beta.9",
+    "notes": "Hyprland global hotkeys, new click types (X1/X2, double/triple), and other improvements.  (Forgot to update this file on release...)",
+    "pub_date": "2026-09-22T00:00:00Z",
+    "github_url": "https://github.com/Agzes/FluAutoClicker/releases/tag/v.0.1.0-beta.9"
 }
