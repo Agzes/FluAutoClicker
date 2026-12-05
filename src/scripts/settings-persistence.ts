@@ -264,7 +264,10 @@ function setKeyboardSelection(key: string, modifiers: string) {
 
     keyboardSection.querySelectorAll(".kb-key").forEach((button) => {
         const element = button as HTMLElement;
-        const label = element.textContent?.trim().toLowerCase() || "";
+        const label =
+            element.dataset.key?.trim().toLowerCase() ||
+            element.textContent?.trim().toLowerCase() ||
+            "";
         if (
             !label ||
             element.classList.contains("kb-tsu") ||
@@ -581,7 +584,14 @@ function getKeyboardSnapshot() {
     let foundMainKey = false;
 
     activeKeys.forEach((entry) => {
-        const label = (entry.textContent || "").trim().toLowerCase();
+        const element = entry as HTMLElement;
+        const label = (
+            element.dataset.key ||
+            element.textContent ||
+            ""
+        )
+            .trim()
+            .toLowerCase();
         if (["ctrl", "shift", "alt", "win"].includes(label)) {
             modifiers.push(label);
             return;

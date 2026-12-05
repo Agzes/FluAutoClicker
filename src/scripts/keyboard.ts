@@ -15,6 +15,14 @@ let isRecording = false;
 const recordingModifiers: Set<string> = new Set();
 let recordingCallback: ((mainKey: string, modifiers: string[]) => void) | null = null;
 
+function getVirtualKeyName(key: Element): string {
+    return (
+        (key as HTMLElement).dataset.key?.trim().toLowerCase() ||
+        key.textContent?.trim().toLowerCase() ||
+        ""
+    );
+}
+
 export function initKeyboard() {
     const keyboardSection = document.getElementById('keyboard-section') || document;
     const keys = keyboardSection.querySelectorAll('.kb-key');
@@ -41,7 +49,7 @@ export function initKeyboard() {
                 return;
             }
 
-            const label = k.textContent?.trim().toLowerCase() || '';
+            const label = getVirtualKeyName(k);
             if (isModifierLabel(label)) {
                 selectedModifiers.add(label);
                 return;
@@ -95,7 +103,7 @@ export function initKeyboard() {
 
             if (key.id === 'kb-numpad-back') return;
 
-            const label = (key.textContent?.trim().toLowerCase() || '');
+            const label = getVirtualKeyName(key);
 
             if (isModifierLabel(label)) {
                 const isActive = selectedModifiers.has(label);
@@ -254,7 +262,7 @@ export function initKeyboard() {
                 
                 const allKbKeys = keys;
                 for (const k of allKbKeys) {
-                    const kLabel = k.textContent?.trim().toLowerCase() || '';
+                    const kLabel = getVirtualKeyName(k);
                     if (kLabel === mainKey) {
                         selectedMainElement = k as HTMLElement;
                         k.classList.add('active');
@@ -266,7 +274,7 @@ export function initKeyboard() {
                 modifiers.forEach(mod => {
                     selectedModifiers.add(mod);
                     keys.forEach(k => {
-                        const kLabel = k.textContent?.trim().toLowerCase() || '';
+                        const kLabel = getVirtualKeyName(k);
                         if (kLabel === mod) {
                             k.classList.add('active');
                         }
@@ -323,30 +331,53 @@ function handleRecordKeydown(e: KeyboardEvent) {
     }
 
     
+    const codeMap: Record<string, string> = {
+        Numpad0: "kp0",
+        Numpad1: "kp1",
+        Numpad2: "kp2",
+        Numpad3: "kp3",
+        Numpad4: "kp4",
+        Numpad5: "kp5",
+        Numpad6: "kp6",
+        Numpad7: "kp7",
+        Numpad8: "kp8",
+        Numpad9: "kp9",
+        NumpadDecimal: "kpdot",
+        NumpadDivide: "kpslash",
+        NumpadMultiply: "kpasterisk",
+        NumpadSubtract: "kpminus",
+        NumpadAdd: "kpplus",
+        NumpadEnter: "kpenter",
+        NumLock: "numlock",
+    };
+
     const keyMap: Record<string, string> = {
         ' ': 'space', 'enter': 'enter', 'tab': 'tab', 'backspace': '←',
         'escape': 'esc', 'capslock': 'caps', 'arrowup': 'up',
         'arrowdown': 'down', 'arrowleft': 'left', 'arrowright': 'right',
         'pageup': 'pgup', 'pagedown': 'pgdn', 'delete': 'del',
-        'insert': 'ins', 'home': 'home', 'end': 'end',
+        'insert': 'ins', 'home': 'home', 'end': 'end', 'numlock': 'numlock',
     };
 
-    let searchLabel = keyMap[pressedKey] || pressedKey;
+    const mappedFromCode = codeMap[e.code];
+    let searchLabel = mappedFromCode || keyMap[pressedKey] || pressedKey;
 
-    
-    if (searchLabel.length === 1) {
+    if (!mappedFromCode && !keyMap[pressedKey] && searchLabel.length === 1) {
         searchLabel = searchLabel.toUpperCase();
     }
 
-    
     const allKeys = document.querySelectorAll('.kb-key');
     let matchedLabel = '';
     for (const key of allKeys) {
-        const label = key.textContent?.trim().toLowerCase() || '';
+        const label = getVirtualKeyName(key);
         if (label === searchLabel.toLowerCase()) {
             matchedLabel = label;
             break;
         }
+    }
+
+    if (!matchedLabel && (mappedFromCode || keyMap[pressedKey])) {
+        matchedLabel = searchLabel.toLowerCase();
     }
 
     if (matchedLabel && !isModifierLabel(matchedLabel)) {
@@ -379,7 +410,7 @@ export async function syncAllKeyboardSettings() {
     const modLabels: string[] = [];
 
     activeKeys.forEach(k => {
-        const label = k.textContent?.trim().toLowerCase() || '';
+        const label = getVirtualKeyName(k);
         if (isModifierLabel(label)) {
             modLabels.push(label);
         } else {
