@@ -105,6 +105,7 @@ type PointerDragState = {
 
 let pointerDragState: PointerDragState | null = null;
 let reorderRequestSerial = 0;
+let reorderQueue: Promise<void> = Promise.resolve();
 let selectedActionIds = new Set<number>();
 let selectionAnchorId: number | null = null;
 let copiedActionJsons: string[] = [];
@@ -311,25 +312,32 @@ function handlePointerDragCancel(event: PointerEvent) {
     finishPointerDrag(false);
 }
 
-async function persistActionOrder(
+function persistActionOrder(
     actionIds: number[],
     previousActions: MacroUiAction[],
 ) {
     const requestSerial = ++reorderRequestSerial;
+    const nextActionIds = [...actionIds];
 
-    try {
-        await invoke("reorder_macro_actions", {
-            actionIds,
-            action_ids: actionIds,
+    reorderQueue = reorderQueue
+        .catch(() => {})
+        .then(async () => {
+            try {
+                await invoke("reorder_macro_actions", {
+                    actionIds: nextActionIds,
+                    action_ids: nextActionIds,
+                });
+            } catch (error) {
+                console.error("Failed to reorder macro actions", error);
+                if (requestSerial === reorderRequestSerial) {
+                    macroState.actions = previousActions;
+                    renderActions();
+                    await loadActionsFromBackend();
+                }
+            }
         });
-    } catch (error) {
-        console.error("Failed to reorder macro actions", error);
-        if (requestSerial === reorderRequestSerial) {
-            macroState.actions = previousActions;
-            renderActions();
-            await loadActionsFromBackend();
-        }
-    }
+
+    return reorderQueue;
 }
 
 function applyVisibleActionOrder(previousActions: MacroUiAction[]) {
