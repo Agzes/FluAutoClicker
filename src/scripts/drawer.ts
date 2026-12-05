@@ -43,6 +43,8 @@ function getDrawerFocusableElements(drawer: HTMLElement) {
 function setDrawerAccessibilityState(drawer: HTMLElement, isOpen: boolean) {
     drawer.toggleAttribute("inert", !isOpen);
     drawer.setAttribute("aria-hidden", isOpen ? "false" : "true");
+    document.getElementById("content")?.toggleAttribute("inert", isOpen);
+    document.querySelector("footer")?.toggleAttribute("inert", isOpen);
 }
 
 function rememberDrawerReturnFocus(drawer: HTMLElement) {
@@ -124,7 +126,11 @@ export function openDrawer(sectionId: string, title: string, icon?: string) {
     drawerOverlay.classList.add("active");
     document.getElementById("content")?.classList.add("blurred");
 
-    setTimeout(() => refreshDrawerUi(target), 50);
+    setTimeout(() => {
+        refreshDrawerUi(target);
+        const focusable = getDrawerFocusableElements(drawer);
+        focusable[0]?.focus({ preventScroll: true });
+    }, 50);
 }
 
 export function closeDrawer() {
@@ -305,8 +311,21 @@ export function initDrawer() {
         );
 
         drawer.addEventListener("keydown", (event) => {
-            if (event.key !== "Tab" || !drawer.classList.contains("active"))
+            if (!drawer.classList.contains("active")) return;
+
+            if (event.key === "Escape") {
+                if (
+                    document.querySelector(".listening") ||
+                    document.querySelector(".kb-record-btn.running")
+                ) {
+                    return;
+                }
+                event.preventDefault();
+                closeDrawer();
                 return;
+            }
+
+            if (event.key !== "Tab") return;
 
             const focusableElements = getDrawerFocusableElements(drawer);
             if (focusableElements.length === 0) {

@@ -44,6 +44,10 @@ export function initNativeShellGuards() {
     window.addEventListener(
         "contextmenu",
         (event) => {
+            const target = event.target as HTMLElement | null;
+            if (target?.closest("input, textarea, [contenteditable='true']")) {
+                return;
+            }
             event.preventDefault();
         },
         true
