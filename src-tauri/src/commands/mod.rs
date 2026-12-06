@@ -15,7 +15,12 @@ pub use system::*;
 use crate::engine::macro_engine::types::MacroPlayerState;
 use crate::engine::state::AppState;
 use enigo::{Enigo, Mouse, Settings};
+use std::cell::RefCell;
 use std::sync::atomic::Ordering;
+
+thread_local! {
+    static CACHED_ENIGO: RefCell<Option<Enigo>> = const { RefCell::new(None) };
+}
 
 pub(super) const MIN_MACRO_ACTION_DURATION_MS: u32 = 1;
 pub(super) const MAX_MACRO_ACTION_DURATION_MS: u32 = 3_600_000;
@@ -40,11 +45,32 @@ pub(super) fn is_macro_playing(state: &AppState) -> bool {
 }
 
 pub(super) fn current_cursor_position() -> Result<(i32, i32), String> {
-    let enigo = Enigo::new(&Settings::default())
-        .map_err(|e| format!("Failed to initialize input bridge: {e}"))?;
-    enigo
-        .location()
-        .map_err(|e| format!("Failed to read cursor position: {e}"))
+    CACHED_ENIGO.with(|cell| {
+        let mut slot = cell.borrow_mut();
+        if slot.is_none() {
+            *slot = Some(
+                Enigo::new(&Settings::default())
+                    .map_err(|e| format!("Failed to initialize input bridge: {e}"))?,
+            );
+        }
+        let result = slot
+            .as_ref()
+            .ok_or_else(|| "Input bridge unavailable".to_string())?
+            .location();
+        match result {
+            Ok(pos) => Ok(pos),
+            Err(first_err) => {
+                *slot = None;
+                let fresh = Enigo::new(&Settings::default())
+                    .map_err(|e| format!("Failed to reinitialize input bridge: {e}"))?;
+                let pos = fresh
+                    .location()
+                    .map_err(|e| format!("Failed to read cursor position: {e} ({first_err})"))?;
+                *slot = Some(fresh);
+                Ok(pos)
+            }
+        }
+    })
 }
 
 pub(super) fn macro_supported_mouse_buttons() -> Vec<&'static str> {

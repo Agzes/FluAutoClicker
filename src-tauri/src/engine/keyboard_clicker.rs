@@ -418,6 +418,7 @@ pub async fn keyboard_clicker_task(state: Arc<AppState>, app: AppHandle) {
                 continue;
             }
 
+            let step_started = std::time::Instant::now();
             let repeat_mode = *state.kb_repeat_mode.lock().await;
             if repeat_mode == RepeatMode::Finite {
                 let repeat_count = state.kb_repeat_count.load(Ordering::SeqCst);
@@ -552,7 +553,9 @@ pub async fn keyboard_clicker_task(state: Arc<AppState>, app: AppHandle) {
                 }
             }
 
-            wait_interval(final_interval_us as u64, &state.kb_is_running).await;
+            let remaining_wait_us = (final_interval_us as u64)
+                .saturating_sub(step_started.elapsed().as_micros() as u64);
+            wait_interval(remaining_wait_us, &state.kb_is_running).await;
         } else {
             click_count = 0;
             start_time = std::time::Instant::now();

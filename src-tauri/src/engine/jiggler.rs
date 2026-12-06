@@ -116,8 +116,7 @@ pub async fn jiggler_task(state: Arc<AppState>) {
     let mut enigo = Enigo::new(&Settings::default()).ok();
 
     loop {
-        if state.is_jiggler_active.load(Ordering::SeqCst) && state.is_running.load(Ordering::SeqCst)
-        {
+        if state.is_jiggler_active.load(Ordering::SeqCst) {
             let dist = (state.jiggler_distance.load(Ordering::SeqCst) as i32).max(1);
             let interval = state.jiggler_interval.load(Ordering::SeqCst).max(100);
             let pattern = *state.jiggler_pattern.lock().await;

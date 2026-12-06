@@ -251,6 +251,7 @@ pub async fn click_task(state: Arc<AppState>, app: AppHandle) {
                 continue;
             }
 
+            let step_started = std::time::Instant::now();
             let repeat_mode = *state.repeat_mode.lock().await;
             if repeat_mode == RepeatMode::Finite {
                 let repeat_count = state.repeat_count.load(Ordering::SeqCst);
@@ -505,7 +506,9 @@ pub async fn click_task(state: Arc<AppState>, app: AppHandle) {
                 }
             }
 
-            wait_interval(final_interval_us as u64, &state.is_running).await;
+            let remaining_wait_us = (final_interval_us as u64)
+                .saturating_sub(step_started.elapsed().as_micros() as u64);
+            wait_interval(remaining_wait_us, &state.is_running).await;
         } else {
             click_count = 0;
             start_time = std::time::Instant::now();

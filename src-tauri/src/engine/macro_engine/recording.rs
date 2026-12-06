@@ -573,10 +573,16 @@ fn append_raw_move_point(
         .map(|elapsed| elapsed.as_millis() as u64)
         .unwrap_or(0);
 
+    const MAX_RAW_MOVE_POINTS: usize = 2_000;
+
     let mut actions = state.actions.blocking_lock();
     if let Some(last_action) = actions.last_mut() {
         if let MacroActionConfig::RawMove { points } = &mut last_action.config {
-            points.push((x, y, timestamp_ms));
+            if points.len() < MAX_RAW_MOVE_POINTS {
+                points.push((x, y, timestamp_ms));
+            } else if let Some(last_point) = points.last_mut() {
+                *last_point = (x, y, timestamp_ms);
+            }
             last_action.timestamp_ms = timestamp_ms;
             drop(actions);
             context.last_recorded_at = Some(recorded_at);
@@ -616,6 +622,10 @@ fn append_action(
         0
     };
     let mut actions = state.actions.blocking_lock();
+    if actions.len() >= super::state::MAX_MACRO_ACTIONS {
+        state.recording_active.store(false, Ordering::SeqCst);
+        return;
+    }
     actions.push(MacroAction {
         id,
         timestamp_ms,

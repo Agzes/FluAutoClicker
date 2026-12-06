@@ -48,6 +48,23 @@ impl Drop for WindowsTimerPeriodGuard {
     }
 }
 
+async fn sleep_cancellable(
+    duration: Duration,
+    cancel: &std::sync::atomic::AtomicBool,
+    notify: &tokio::sync::Notify,
+) -> bool {
+    if cancel.load(std::sync::atomic::Ordering::SeqCst) {
+        return false;
+    }
+    if duration.is_zero() {
+        return true;
+    }
+    tokio::select! {
+        _ = sleep(duration) => !cancel.load(std::sync::atomic::Ordering::SeqCst),
+        _ = notify.notified() => false,
+    }
+}
+
 async fn sleep_until_offset(start: Instant, offset_ms: u64) {
     let target = Duration::from_millis(offset_ms);
     let elapsed = start.elapsed();
@@ -65,6 +82,8 @@ async fn execute_action(
     enigo: &mut Enigo,
     action: &MacroAction,
     multiplier: f64,
+    cancel_flag: &std::sync::atomic::AtomicBool,
+    cancel_notify: &tokio::sync::Notify,
 ) -> Result<(), String> {
     match &action.config {
         MacroActionConfig::Mouse {
@@ -109,9 +128,11 @@ async fn execute_action(
                     enigo
                         .button(btn, enigo::Direction::Press)
                         .map_err(|e| format!("Could not press the mouse button. Details: {}", e))?;
-                    sleep(Duration::from_millis(
-                        (*duration_ms as f64 / multiplier).round() as u64,
-                    ))
+                    let _ = sleep_cancellable(
+                        Duration::from_millis((*duration_ms as f64 / multiplier).round() as u64),
+                        cancel_flag,
+                        cancel_notify,
+                    )
                     .await;
                     enigo.button(btn, enigo::Direction::Release).map_err(|e| {
                         format!("Could not release the mouse button. Details: {}", e)
@@ -197,9 +218,11 @@ async fn execute_action(
                     enigo
                         .key(key_code, enigo::Direction::Press)
                         .map_err(|e| format!("Could not press the key. Details: {}", e))?;
-                    sleep(Duration::from_millis(
-                        (*duration_ms as f64 / multiplier).round() as u64,
-                    ))
+                    let _ = sleep_cancellable(
+                        Duration::from_millis((*duration_ms as f64 / multiplier).round() as u64),
+                        cancel_flag,
+                        cancel_notify,
+                    )
                     .await;
                     enigo
                         .key(key_code, enigo::Direction::Release)
@@ -226,9 +249,11 @@ async fn execute_action(
             }
         }
         MacroActionConfig::Sleep { duration_ms } => {
-            sleep(Duration::from_millis(
-                (*duration_ms as f64 / multiplier).round() as u64,
-            ))
+            let _ = sleep_cancellable(
+                Duration::from_millis((*duration_ms as f64 / multiplier).round() as u64),
+                cancel_flag,
+                cancel_notify,
+            )
             .await;
         }
         MacroActionConfig::Scroll { clicks } => {
@@ -285,6 +310,8 @@ impl LinuxPlaybackBackend {
         action: &MacroMouseAction,
         clicks: u8,
         multiplier: f64,
+        cancel_flag: &std::sync::atomic::AtomicBool,
+        cancel_notify: &tokio::sync::Notify,
     ) -> Result<(), String> {
         let key = macro_button_to_evdev(button);
         match action {
@@ -305,9 +332,11 @@ impl LinuxPlaybackBackend {
             }
             MacroMouseAction::Hold { duration_ms } => {
                 Self::emit_key(&mut self.mouse, key, true)?;
-                sleep(Duration::from_millis(
-                    (*duration_ms as f64 / multiplier).round() as u64,
-                ))
+                let _ = sleep_cancellable(
+                    Duration::from_millis((*duration_ms as f64 / multiplier).round() as u64),
+                    cancel_flag,
+                    cancel_notify,
+                )
                 .await;
                 Self::emit_key(&mut self.mouse, key, false)
             }
@@ -341,6 +370,8 @@ async fn execute_action(
     backend: &mut LinuxPlaybackBackend,
     action: &MacroAction,
     multiplier: f64,
+    cancel_flag: &std::sync::atomic::AtomicBool,
+    cancel_notify: &tokio::sync::Notify,
 ) -> Result<(), String> {
     match &action.config {
         MacroActionConfig::Mouse {
@@ -358,7 +389,14 @@ async fn execute_action(
             }
 
             backend
-                .click_mouse(button, mouse_action, *clicks, multiplier)
+                .click_mouse(
+                    button,
+                    mouse_action,
+                    *clicks,
+                    multiplier,
+                    cancel_flag,
+                    cancel_notify,
+                )
                 .await?;
         }
         MacroActionConfig::Move { x, y, style } => match style {
@@ -412,9 +450,11 @@ async fn execute_action(
                 }
                 MacroKeyboardAction::Hold { duration_ms } => {
                     LinuxPlaybackBackend::emit_key(&mut backend.keyboard, key_code, true)?;
-                    sleep(Duration::from_millis(
-                        (*duration_ms as f64 / multiplier).round() as u64,
-                    ))
+                    let _ = sleep_cancellable(
+                        Duration::from_millis((*duration_ms as f64 / multiplier).round() as u64),
+                        cancel_flag,
+                        cancel_notify,
+                    )
                     .await;
                     LinuxPlaybackBackend::emit_key(&mut backend.keyboard, key_code, false)?;
                 }
@@ -431,9 +471,11 @@ async fn execute_action(
             }
         }
         MacroActionConfig::Sleep { duration_ms } => {
-            sleep(Duration::from_millis(
-                (*duration_ms as f64 / multiplier).round() as u64,
-            ))
+            let _ = sleep_cancellable(
+                Duration::from_millis((*duration_ms as f64 / multiplier).round() as u64),
+                cancel_flag,
+                cancel_notify,
+            )
             .await;
         }
         MacroActionConfig::Scroll { clicks } => {
@@ -1082,6 +1124,11 @@ pub async fn start_actions_playback(
     state
         .cancel_playback
         .store(false, std::sync::atomic::Ordering::SeqCst);
+    let generation = state
+        .playback_generation
+        .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+        + 1;
+    state.cancel_notify.notify_waiters();
 
     let _ = app_handle.emit(
         "macro-status-changed",
@@ -1097,7 +1144,15 @@ pub async fn start_actions_playback(
         let app_handle = app_handle.clone();
         let repeat_mode = repeat_mode.clone();
         async move {
-            playback_loop(&actions, &repeat_mode, cancel_flag, &state, app_handle).await;
+            playback_loop(
+                &actions,
+                &repeat_mode,
+                cancel_flag,
+                generation,
+                &state,
+                app_handle,
+            )
+            .await;
         }
     });
 
@@ -1108,6 +1163,7 @@ async fn playback_loop(
     actions: &[MacroAction],
     repeat_mode: &crate::engine::macro_engine::types::MacroRepeatMode,
     cancel_flag: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    generation: u64,
     state: &MacroEngineState,
     app_handle: tauri::AppHandle,
 ) {
@@ -1215,10 +1271,24 @@ async fn playback_loop(
             );
 
             #[cfg(not(target_os = "linux"))]
-            let action_result = execute_action(&mut enigo, action, speed_multiplier).await;
+            let action_result = execute_action(
+                &mut enigo,
+                action,
+                speed_multiplier,
+                &cancel_flag,
+                &state.cancel_notify,
+            )
+            .await;
 
             #[cfg(target_os = "linux")]
-            let action_result = execute_action(&mut linux_backend, action, speed_multiplier).await;
+            let action_result = execute_action(
+                &mut linux_backend,
+                action,
+                speed_multiplier,
+                &cancel_flag,
+                &state.cancel_notify,
+            )
+            .await;
 
             if let Err(e) = action_result {
                 log::error!("Macro playback error: {}", e);
@@ -1248,29 +1318,56 @@ async fn playback_loop(
                 0
             };
 
-            if wait_ms > 0 {
-                sleep(Duration::from_millis(wait_ms)).await;
+            if wait_ms > 0
+                && !sleep_cancellable(
+                    Duration::from_millis(wait_ms),
+                    &cancel_flag,
+                    &state.cancel_notify,
+                )
+                .await
+            {
+                break;
+            }
+            if state
+                .playback_generation
+                .load(std::sync::atomic::Ordering::SeqCst)
+                != generation
+            {
+                break;
             }
         }
 
+        if state
+            .playback_generation
+            .load(std::sync::atomic::Ordering::SeqCst)
+            != generation
+        {
+            break;
+        }
         iteration += 1;
     }
 
-    *state.player_state.lock().await = MacroPlayerState::Stopped;
-    let _ = app_handle.emit(
-        "macro-step-changed",
-        serde_json::json!({
-            "action_id": serde_json::Value::Null
-        }),
-    );
-    let _ = app_handle.emit(
-        "macro-status-changed",
-        serde_json::json!({
-            "state": "stopped"
-        }),
-    );
-    if !had_error && !cancel_flag.load(std::sync::atomic::Ordering::SeqCst) {
-        let _ = app_handle.emit("macro-completed", serde_json::json!({}));
+    if state
+        .playback_generation
+        .load(std::sync::atomic::Ordering::SeqCst)
+        == generation
+    {
+        *state.player_state.lock().await = MacroPlayerState::Stopped;
+        let _ = app_handle.emit(
+            "macro-step-changed",
+            serde_json::json!({
+                "action_id": serde_json::Value::Null
+            }),
+        );
+        let _ = app_handle.emit(
+            "macro-status-changed",
+            serde_json::json!({
+                "state": "stopped"
+            }),
+        );
+        if !had_error && !cancel_flag.load(std::sync::atomic::Ordering::SeqCst) {
+            let _ = app_handle.emit("macro-completed", serde_json::json!({}));
+        }
     }
 }
 
@@ -1278,6 +1375,7 @@ pub async fn stop_playback(state: &MacroEngineState, app_handle: tauri::AppHandl
     state
         .cancel_playback
         .store(true, std::sync::atomic::Ordering::SeqCst);
+    state.cancel_notify.notify_waiters();
     *state.player_state.lock().await = MacroPlayerState::Stopped;
     let _ = app_handle.emit(
         "macro-step-changed",
@@ -1361,5 +1459,30 @@ mod tests {
         assert_eq!(str_to_evdev_key("win"), Some(KeyCode::KEY_LEFTMETA));
         assert_eq!(str_to_evdev_key("meta"), Some(KeyCode::KEY_LEFTMETA));
         assert_eq!(str_to_evdev_key("super"), Some(KeyCode::KEY_LEFTMETA));
+    }
+
+    #[tokio::test]
+    async fn sleep_cancellable_wakes_immediately_on_notify() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::sync::Arc;
+        use tokio::sync::Notify;
+
+        let cancel = Arc::new(AtomicBool::new(false));
+        let notify = Arc::new(Notify::new());
+        let notify_clone = Arc::clone(&notify);
+        let cancel_clone = Arc::clone(&cancel);
+
+        tokio::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(15)).await;
+            cancel_clone.store(true, Ordering::SeqCst);
+            notify_clone.notify_waiters();
+        });
+
+        let start = std::time::Instant::now();
+        let completed =
+            super::sleep_cancellable(std::time::Duration::from_secs(30), &cancel, &notify).await;
+
+        assert!(!completed);
+        assert!(start.elapsed() < std::time::Duration::from_secs(1));
     }
 }

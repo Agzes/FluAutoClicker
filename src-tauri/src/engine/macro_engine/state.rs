@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::{Arc, Mutex as StdMutex};
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, Notify};
 
 use super::recording::MacroRecordingContext;
 use super::types::{MacroAction, MacroPlayerState, MacroRecordingOptions, MacroRepeatMode};
@@ -18,6 +18,10 @@ pub struct MacroEngineState {
     pub player_state: Arc<Mutex<MacroPlayerState>>,
 
     pub cancel_playback: Arc<AtomicBool>,
+
+    pub playback_generation: Arc<AtomicU64>,
+
+    pub cancel_notify: Arc<Notify>,
 
     pub action_id_counter: Arc<AtomicU64>,
 
@@ -41,6 +45,8 @@ impl Default for MacroEngineState {
             repeat_mode: Arc::new(Mutex::new(MacroRepeatMode::default())),
             player_state: Arc::new(Mutex::new(MacroPlayerState::Stopped)),
             cancel_playback: Arc::new(AtomicBool::new(false)),
+            playback_generation: Arc::new(AtomicU64::new(0)),
+            cancel_notify: Arc::new(Notify::new()),
             action_id_counter: Arc::new(AtomicU64::new(1)),
             recording_active: Arc::new(AtomicBool::new(false)),
             recording_supported: Arc::new(AtomicBool::new(true)),

@@ -1343,6 +1343,7 @@ fn stop_all_engines_on_exit(state: &AppState) {
         .macro_engine
         .cancel_playback
         .store(true, Ordering::SeqCst);
+    state.macro_engine.cancel_notify.notify_waiters();
     state
         .macro_engine
         .recording_active
