@@ -40,7 +40,7 @@ pub(super) fn is_macro_playing(state: &AppState) -> bool {
             .macro_engine
             .player_state
             .try_lock()
-            .map(|guard| *guard == MacroPlayerState::Playing)
+            .map(|guard| matches!(*guard, MacroPlayerState::Playing | MacroPlayerState::Paused))
             .unwrap_or(false)
 }
 

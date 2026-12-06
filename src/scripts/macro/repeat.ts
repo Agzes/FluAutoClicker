@@ -27,6 +27,7 @@ export function applyRepeatModeToUi(repeatMode: string) {
 
     applyMacroRepeatExpandableState();
     refreshMacroRepeatIndicators();
+    updateMacroRepeatBadge();
 }
 
 export function initRepeatSettingsListeners() {
@@ -60,6 +61,7 @@ export function initRepeatSettingsListeners() {
             setActiveButton(repeatToggle, (button as HTMLElement).dataset.value || "infinite");
             applyMacroRepeatExpandableState();
             refreshMacroRepeatIndicators();
+            updateMacroRepeatBadge();
             void syncRepeatSettings().catch((error) => {
                 console.error("Failed to sync macro repeat mode", error);
             });
@@ -70,6 +72,7 @@ export function initRepeatSettingsListeners() {
         button.addEventListener("click", () => {
             setActiveButton(finiteModeToggle, (button as HTMLElement).dataset.value || "times");
             refreshMacroRepeatIndicators();
+            updateMacroRepeatBadge();
             void syncRepeatSettings().catch((error) => {
                 console.error("Failed to sync macro finite mode", error);
             });
@@ -77,10 +80,27 @@ export function initRepeatSettingsListeners() {
     });
 
     countInput?.addEventListener("input", () => {
+        updateMacroRepeatBadge();
         void syncRepeatSettings().catch((error) => {
             console.error("Failed to sync macro repeat count", error);
         });
     });
+}
+
+function updateMacroRepeatBadge() {
+    const label = document.getElementById("macro-repeat-btn-label");
+    if (!label) return;
+    const repeatToggle = document.getElementById("macro-repeat-toggle");
+    const finiteModeToggle = document.getElementById("macro-finite-mode-toggle");
+    const countInput = document.getElementById("macro-repeat-count") as HTMLInputElement | null;
+    const mode = repeatToggle?.querySelector(".toggle-option.active")?.getAttribute("data-value") || "infinite";
+    if (mode === "infinite") {
+        label.textContent = "∞";
+        return;
+    }
+    const finiteMode = finiteModeToggle?.querySelector(".toggle-option.active")?.getAttribute("data-value") || "times";
+    const count = Math.max(1, Number.parseInt(countInput?.value || "1", 10) || 1);
+    label.textContent = finiteMode === "seconds" ? `${count}s` : `${count}×`;
 }
 
 function setActiveButton(container: HTMLElement, value: string) {
@@ -111,7 +131,7 @@ function applyMacroRepeatExpandableState() {
     );
 }
 
-function refreshMacroRepeatIndicators() {
+export function refreshMacroRepeatIndicators() {
     refreshToggleIndicator("macro-repeat-toggle");
     refreshToggleIndicator("macro-finite-mode-toggle");
 

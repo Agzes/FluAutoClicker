@@ -89,6 +89,41 @@
     font-weight: 700;
 }
 
+.feature-btn.macro-io-btn {
+    flex: 0 0 30px;
+    width: 30px;
+    min-width: 30px;
+    padding: 0;
+}
+
+.feature-btn.macro-io-btn .icon {
+    margin-right: 0;
+}
+
+#macro-section .feature-buttons-row .feature-btn:not(.macro-io-btn) {
+    padding: 0 8px;
+    gap: 5px;
+    min-width: 0;
+}
+
+#macro-section .feature-buttons-row .feature-btn:not(.macro-io-btn) .icon {
+    margin-right: 0;
+    font-size: 14px;
+    flex-shrink: 0;
+}
+
+#macro-pause-btn[hidden],
+#macro-record-btn[hidden] {
+    display: none;
+}
+
+#macro-section.macro-drop-active {
+    outline: 2px dashed var(--accent);
+    outline-offset: -4px;
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+    border-radius: var(--radius-inner);
+}
+
 #macro-add-btn .icon {
     color: var(--text) !important;
 }
@@ -141,7 +176,7 @@
     padding: 6px 2px;
     min-height: 0;
     overflow: hidden;
-    margin-bottom: 5px;
+    margin-bottom: 0;
     position: relative;
 }
 
@@ -233,8 +268,18 @@
     user-select: none;
 }
 
-#macro-repeat-card {
-    margin-bottom: 0;
+.feature-btn.macro-repeat-btn {
+    flex: 0 0 auto;
+    height: 26px;
+    padding: 0 8px;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.feature-btn.macro-repeat-btn .icon {
+    margin-right: 0;
+    font-size: 12px;
 }
 
 .macro-controls-row {

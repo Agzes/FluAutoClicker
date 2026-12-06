@@ -1,13 +1,14 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
 
 use super::super::{clamp_u32, MAX_MACRO_ACTION_DURATION_MS, MIN_MACRO_ACTION_DURATION_MS};
+use crate::engine::macro_engine::state::MacroFile;
 use crate::engine::macro_engine::storage;
 use crate::engine::macro_engine::types::{
     MacroAction, MacroActionConfig, MacroKeyboardAction, MacroMouseAction, MacroMouseButton,
-    MacroMoveStyle, MacroPlayerState, MacroRepeatMode,
+    MacroMoveStyle, MacroPlayerState, MacroRecordingOptions, MacroRepeatMode,
 };
 use crate::engine::state::AppState;
 
@@ -338,6 +339,131 @@ pub async fn reorder_macro_actions(
     Ok(())
 }
 
+const MAX_IMPORT_MACRO_BYTES: usize = 10 * 1024 * 1024;
+
+pub(super) fn parse_macro_import_payload(contents: &str) -> Result<MacroFile, String> {
+    let trimmed = contents.trim();
+    if trimmed.is_empty() {
+        return Err("Macro file is empty.".to_string());
+    }
+    if trimmed.len() > MAX_IMPORT_MACRO_BYTES {
+        return Err("Macro file exceeds the 10 MB size limit.".to_string());
+    }
+
+    let mut macro_file = if let Ok(file) = serde_json::from_str::<MacroFile>(trimmed) {
+        file
+    } else if let Ok(actions) = serde_json::from_str::<Vec<MacroAction>>(trimmed) {
+        MacroFile::new(
+            actions,
+            MacroRepeatMode::default(),
+            MacroRecordingOptions::default(),
+        )
+    } else {
+        return Err("Invalid macro file format. Expected .flumacro or JSON.".to_string());
+    };
+
+    macro_file = macro_file.migrate();
+    for (idx, action) in macro_file.actions.iter_mut().enumerate() {
+        action.id = (idx + 1) as u64;
+        sanitize_macro_action_config(&mut action.config);
+    }
+
+    Ok(macro_file)
+}
+
+#[tauri::command]
+pub async fn export_macro_json(state: State<'_, Arc<AppState>>) -> Result<String, String> {
+    let actions = state.macro_engine.actions.lock().await.clone();
+    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
+    let recording_options = state.macro_engine.recording_options.lock().await.clone();
+
+    let macro_file = MacroFile::new(actions, repeat_mode, recording_options);
+    serde_json::to_string_pretty(&macro_file).map_err(|e| format!("Failed to serialize macro: {e}"))
+}
+
+async fn apply_imported_macro_file(
+    state: &Arc<AppState>,
+    app: &AppHandle,
+    macro_file: MacroFile,
+) -> Result<usize, String> {
+    let player_state = state.macro_engine.player_state.lock().await.clone();
+    if player_state != MacroPlayerState::Stopped {
+        return Err("Stop macro playback or recording before importing a macro.".to_string());
+    }
+
+    let imported_count = macro_file.actions.len();
+    let next_id = imported_count as u64 + 1;
+
+    *state.macro_engine.actions.lock().await = macro_file.actions.clone();
+    *state.macro_engine.repeat_mode.lock().await = macro_file.repeat_mode.clone();
+    *state.macro_engine.recording_options.lock().await = macro_file.recording_options.clone();
+    state
+        .macro_engine
+        .action_id_counter
+        .store(next_id, Ordering::SeqCst);
+
+    storage::save_macro(
+        &macro_file.actions,
+        &macro_file.repeat_mode,
+        &macro_file.recording_options,
+    )
+    .await?;
+
+    let _ = app.emit("macro-actions-changed", serde_json::json!({}));
+    let _ = app.emit(
+        "macro-imported",
+        serde_json::json!({
+            "count": imported_count,
+            "repeat_mode": macro_file.repeat_mode,
+            "recording_options": macro_file.recording_options,
+        }),
+    );
+
+    Ok(imported_count)
+}
+
+#[tauri::command]
+pub async fn import_macro_json(
+    state: State<'_, Arc<AppState>>,
+    app: AppHandle,
+    contents: String,
+) -> Result<usize, String> {
+    let macro_file = parse_macro_import_payload(&contents)?;
+    apply_imported_macro_file(state.inner(), &app, macro_file).await
+}
+
+#[tauri::command]
+pub async fn import_macro_file(
+    state: State<'_, Arc<AppState>>,
+    app: AppHandle,
+    path: String,
+) -> Result<usize, String> {
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        return Err("Import path is empty.".to_string());
+    }
+    let parsed = std::path::Path::new(trimmed);
+    let ext = parsed
+        .extension()
+        .and_then(|value| value.to_str())
+        .map(|value| value.to_ascii_lowercase())
+        .unwrap_or_default();
+    if ext != "json" && ext != "flumacro" {
+        return Err("Import file must use a .json or .flumacro extension.".to_string());
+    }
+    let metadata = tokio::fs::metadata(parsed)
+        .await
+        .map_err(|e| format!("Failed to inspect macro file: {e}"))?;
+    if metadata.len() > MAX_IMPORT_MACRO_BYTES as u64 {
+        return Err("Macro file exceeds the 10 MB size limit.".to_string());
+    }
+    let contents = tokio::fs::read_to_string(parsed)
+        .await
+        .map_err(|e| format!("Failed to read macro file: {e}"))?;
+    let macro_file = parse_macro_import_payload(&contents)?;
+    apply_imported_macro_file(state.inner(), &app, macro_file).await
+}
+
 #[tauri::command]
 pub async fn clear_macros(state: State<'_, Arc<AppState>>) -> Result<(), String> {
     let mut actions = state.macro_engine.actions.lock().await;
@@ -547,5 +673,29 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn parse_macro_import_supports_macro_file_and_raw_action_array() {
+        let sample = vec![MacroAction {
+            id: 99,
+            timestamp_ms: 0,
+            config: MacroActionConfig::Sleep { duration_ms: 0 },
+        }];
+        let raw_array = serde_json::to_string(&sample).expect("serialize Vec<MacroAction>");
+        let parsed = parse_macro_import_payload(&raw_array).expect("raw array should parse");
+        assert_eq!(parsed.actions.len(), 1);
+        assert_eq!(parsed.actions[0].id, 1);
+        assert!(matches!(
+            parsed.actions[0].config,
+            MacroActionConfig::Sleep {
+                duration_ms: MIN_MACRO_ACTION_DURATION_MS
+            }
+        ));
+
+        let v2_json = serde_json::to_string(&parsed).expect("serialize MacroFile");
+        let reparsed = parse_macro_import_payload(&v2_json).expect("MacroFile should parse");
+        assert_eq!(reparsed.actions.len(), 1);
+        assert!(parse_macro_import_payload("not json").is_err());
     }
 }

@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { save } from "@tauri-apps/plugin-dialog";
 import { closeDrawer, openDrawer } from "../drawer";
 import { notify } from "../notifications";
 import { createSlideIndicator } from "../utils";
@@ -18,7 +20,7 @@ import {
     applyRecordAvailability,
     setMacroRecordingState,
 } from "./recording";
-import { applyRepeatModeToUi, initRepeatSettingsListeners } from "./repeat";
+import { applyRepeatModeToUi, initRepeatSettingsListeners, refreshMacroRepeatIndicators } from "./repeat";
 import {
     renderActions,
     loadActionsFromBackend,
@@ -425,6 +427,7 @@ async function loadMacroState(recordButton: HTMLElement | null) {
     await loadActionsFromBackend();
     const playerState = await invoke<string>("get_macro_player_state");
     setMacroRecordingState(recordButton, playerState === "recording");
+    updateMacroPauseButton(playerState);
 }
 
 function applyImportedMacroSettings(payload: unknown) {
@@ -484,6 +487,7 @@ function initMacroEventListeners(recordButton: HTMLElement | null) {
     void listen<{ state?: string }>("macro-status-changed", (event) => {
         const state = String(event.payload?.state || "");
         setMacroRecordingState(recordButton, state === "recording");
+        updateMacroPauseButton(state);
         if (state === "stopped" || state === "error") {
             if (highlightFrameId !== null) {
                 cancelAnimationFrame(highlightFrameId);
@@ -639,6 +643,221 @@ function initSpeedMultiplierUi() {
         });
 }
 
+function updateMacroPauseButton(state: string) {
+    const pauseButton = document.getElementById(
+        "macro-pause-btn",
+    ) as HTMLButtonElement | null;
+    const recordButton = document.getElementById(
+        "macro-record-btn",
+    ) as HTMLButtonElement | null;
+    if (!pauseButton) return;
+
+    const icon = pauseButton.querySelector(".icon");
+    const label = pauseButton.querySelector("span:last-child");
+    const isPlaying = state === "playing";
+    const isPaused = state === "paused";
+    const showPause = isPlaying || isPaused;
+
+    pauseButton.hidden = !showPause;
+    pauseButton.disabled = !showPause;
+    pauseButton.classList.toggle("active", isPaused);
+    if (recordButton) {
+        recordButton.hidden = showPause;
+    }
+
+    if (icon) {
+        icon.innerHTML = isPaused ? "&#xe13c;" : "&#xe12e;";
+    }
+    if (label) {
+        const key = isPaused ? "macro.resume" : "macro.pause";
+        const fallback = isPaused ? "Resume" : "Pause";
+        label.setAttribute("data-i18n", key);
+        label.textContent = t(key, fallback);
+    }
+}
+
+function initPauseButton() {
+    const pauseButton = document.getElementById(
+        "macro-pause-btn",
+    ) as HTMLButtonElement | null;
+    if (!pauseButton) return;
+
+    pauseButton.addEventListener("click", () => {
+        if (pauseButton.disabled) return;
+        void invoke<boolean>("toggle_macro_pause").catch((error) => {
+            console.error("Failed to toggle macro pause", error);
+            notify(
+                error instanceof Error ? error.message : String(error),
+                "error",
+                2800,
+            );
+        });
+    });
+}
+
+function isMacroFileName(name: string) {
+    const lower = name.toLowerCase();
+    return lower.endsWith(".flumacro") || lower.endsWith(".json");
+}
+
+async function importMacroFromText(contents: string) {
+    const count = await invoke<number>("import_macro_json", { contents });
+    notify(
+        t("macro.imported", "Imported {count} macro actions", {
+            count: String(count),
+        }),
+        "success",
+        2600,
+    );
+}
+
+async function importMacroFromPath(path: string) {
+    const count = await invoke<number>("import_macro_file", { path });
+    notify(
+        t("macro.imported", "Imported {count} macro actions", {
+            count: String(count),
+        }),
+        "success",
+        2600,
+    );
+}
+
+function initMacroImportExport() {
+    const importBtn = document.getElementById("macro-import-btn");
+    const exportBtn = document.getElementById("macro-export-btn");
+    const macroSection = document.getElementById("macro-section");
+
+    importBtn?.addEventListener("click", () => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = ".flumacro,.json,application/json";
+        input.style.display = "none";
+        input.addEventListener(
+            "change",
+            async () => {
+                const file = input.files?.[0];
+                input.remove();
+                if (!file) return;
+                try {
+                    await importMacroFromText(await file.text());
+                } catch (error) {
+                    notify(
+                        error instanceof Error ? error.message : String(error),
+                        "error",
+                        3200,
+                    );
+                }
+            },
+            { once: true },
+        );
+        document.body.appendChild(input);
+        input.click();
+    });
+
+    exportBtn?.addEventListener("click", async () => {
+        try {
+            if (macroState.actions.length === 0) {
+                notify(
+                    t("macro.import_empty", "Add macro actions before exporting"),
+                    "warning",
+                    2400,
+                );
+                return;
+            }
+            const contents = await invoke<string>("export_macro_json");
+            const path = await save({
+                defaultPath: "macro.flumacro",
+                filters: [
+                    { name: "FluMacro", extensions: ["flumacro", "json"] },
+                ],
+            });
+            if (!path) return;
+            await invoke("save_export_file", { path, contents });
+            notify(
+                t("macro.exported", "Macro exported successfully"),
+                "success",
+                2600,
+            );
+        } catch (error) {
+            notify(
+                error instanceof Error ? error.message : String(error),
+                "error",
+                3200,
+            );
+        }
+    });
+
+    if (macroSection) {
+        macroSection.addEventListener("dragover", (event) => {
+            event.preventDefault();
+            macroSection.classList.add("macro-drop-active");
+        });
+        macroSection.addEventListener("dragleave", (event) => {
+            if (!macroSection.contains(event.relatedTarget as Node | null)) {
+                macroSection.classList.remove("macro-drop-active");
+            }
+        });
+        macroSection.addEventListener("drop", async (event) => {
+            event.preventDefault();
+            macroSection.classList.remove("macro-drop-active");
+            const file = event.dataTransfer?.files?.[0];
+            if (!file || !isMacroFileName(file.name)) return;
+            try {
+                await importMacroFromText(await file.text());
+            } catch (error) {
+                notify(
+                    error instanceof Error ? error.message : String(error),
+                    "error",
+                    3200,
+                );
+            }
+        });
+
+        try {
+            void getCurrentWebview().onDragDropEvent(async (event) => {
+                if (!macroSection.classList.contains("active")) {
+                    macroSection.classList.remove("macro-drop-active");
+                    return;
+                }
+                if (event.payload.type === "over" || event.payload.type === "enter") {
+                    macroSection.classList.add("macro-drop-active");
+                } else if (event.payload.type === "leave") {
+                    macroSection.classList.remove("macro-drop-active");
+                } else if (event.payload.type === "drop") {
+                    macroSection.classList.remove("macro-drop-active");
+                    const droppedPath = event.payload.paths.find((p) =>
+                        isMacroFileName(p),
+                    );
+                    if (!droppedPath) return;
+                    try {
+                        await importMacroFromPath(droppedPath);
+                    } catch (error) {
+                        notify(
+                            error instanceof Error
+                                ? error.message
+                                : String(error),
+                            "error",
+                            3200,
+                        );
+                    }
+                }
+            });
+        } catch {
+            void 0;
+        }
+    }
+
+    void listen<{ repeat_mode?: MacroRepeatState["repeat_mode"] }>(
+        "macro-imported",
+        (event) => {
+            if (event.payload?.repeat_mode) {
+                applyRepeatModeToUi(event.payload.repeat_mode);
+            }
+            void loadRecordingOptions();
+        },
+    );
+}
+
 export function initMacro() {
     const recordButton = document.getElementById("macro-record-btn");
 
@@ -655,9 +874,22 @@ export function initMacro() {
             syncRecordingOptionsToUi();
         });
 
+    document
+        .getElementById("macro-repeat-btn")
+        ?.addEventListener("click", () => {
+            openDrawer(
+                "section-macro-repeat",
+                t("macro.repeat_title", "Repeat Settings"),
+                "&#xe146;",
+            );
+            requestAnimationFrame(() => refreshMacroRepeatIndicators());
+        });
+
     initRecordButton(recordButton);
+    initPauseButton();
     initAddActionDrawer();
     initBatchEdit();
+    initMacroImportExport();
     initClearButton(recordButton);
     initRepeatSettingsListeners();
     initSpeedMultiplierUi();

@@ -934,6 +934,15 @@
                             </button>
                             <button
                                 class="feature-btn"
+                                id="macro-pause-btn"
+                                hidden
+                                disabled
+                            >
+                                <span class="icon">&#xe12e;</span>
+                                <span data-i18n="macro.pause">Pause</span>
+                            </button>
+                            <button
+                                class="feature-btn"
                                 id="macro-record-settings-btn"
                             >
                                 <span class="icon">&#58700;</span>
@@ -946,6 +955,22 @@
                             <button class="feature-btn" id="macro-batch-btn">
                                 <span class="icon">&#57714;</span>
                                 <span data-i18n="macro.batch">Batch</span>
+                            </button>
+                            <button
+                                class="feature-btn macro-io-btn"
+                                id="macro-import-btn"
+                                data-i18n-title="macro.import"
+                                title="Import macro"
+                            >
+                                <span class="icon">&#xe318;</span>
+                            </button>
+                            <button
+                                class="feature-btn macro-io-btn"
+                                id="macro-export-btn"
+                                data-i18n-title="macro.export"
+                                title="Export macro"
+                            >
+                                <span class="icon">&#xe32a;</span>
                             </button>
                             <button class="feature-btn" id="macro-add-btn">
                                 <span class="icon">&#58490;</span>
@@ -1038,7 +1063,7 @@
                             <div
                                 class="coord-input-box disabled"
                                 id="macro-custom-speed-wrapper"
-                                style="width: 80px; height: 26px; flex: none"
+                                style="width: 58px; height: 26px; flex: none"
                             >
                                 <input
                                     type="number"
@@ -1068,7 +1093,7 @@
                                     justify-content: center;
                                     gap: 5px;
                                     flex-shrink: 0;
-                                    width: 85px;
+                                    min-width: 66px;
                                     height: 26px;
                                     color: var(--text-muted);
                                     cursor: default;
@@ -1085,6 +1110,16 @@
                                 >
                                 <span id="macro-duration-val">0ms</span>
                             </div>
+
+                            <button
+                                class="feature-btn macro-repeat-btn"
+                                id="macro-repeat-btn"
+                                data-i18n-title="macro.repeat_title"
+                                title="Repeat Settings"
+                            >
+                                <span class="icon">&#xe146;</span>
+                                <span id="macro-repeat-btn-label">∞</span>
+                            </button>
                         </div>
                     </div>
 
@@ -1110,70 +1145,6 @@
                                 class="macro-scrollbar-thumb"
                                 id="macro-scrollbar-thumb"
                             ></div>
-                        </div>
-                    </div>
-
-                    <div class="section-row" id="macro-repeat-card">
-                        <div
-                            class="toggle-row"
-                            id="macro-repeat-toggle"
-                            style="margin: 0"
-                        >
-                            <button
-                                class="toggle-option active"
-                                data-value="infinite"
-                                data-i18n="infinite_repeat"
-                            >
-                                Repeat ∞ times
-                            </button>
-                            <button
-                                class="toggle-option"
-                                data-value="finite"
-                                data-i18n="finite_repeat"
-                            >
-                                Repeat for times / seconds
-                            </button>
-                        </div>
-
-                        <div
-                            class="expandable-content"
-                            id="macro-repeat-finite-section"
-                        >
-                            <div class="expandable-inner">
-                                <div class="finite-inputs-row">
-                                    <div
-                                        class="coord-input-box"
-                                        style="flex: 2"
-                                    >
-                                        <input
-                                            type="number"
-                                            value="10"
-                                            id="macro-repeat-count"
-                                            min="1"
-                                        />
-                                    </div>
-                                    <div
-                                        class="toggle-row"
-                                        id="macro-finite-mode-toggle"
-                                        style="flex: 3; margin: 0"
-                                    >
-                                        <button
-                                            class="toggle-option active"
-                                            data-value="times"
-                                            data-i18n="times"
-                                        >
-                                            Times
-                                        </button>
-                                        <button
-                                            class="toggle-option"
-                                            data-value="seconds"
-                                            data-i18n="seconds"
-                                        >
-                                            Seconds
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
                         </div>
                     </div>
                 </section>
@@ -3743,6 +3714,80 @@
                                         >
                                             SAVE ACTION
                                         </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div
+                                class="drawer-section"
+                                id="section-macro-repeat"
+                            >
+                                <div class="settings-items-list">
+                                    <div
+                                        class="settings-group-title"
+                                        data-i18n="macro.repeat_title"
+                                    >
+                                        Repeat Settings
+                                    </div>
+                                    <div
+                                        class="toggle-row"
+                                        id="macro-repeat-toggle"
+                                        style="margin: 0"
+                                    >
+                                        <button
+                                            class="toggle-option active"
+                                            data-value="infinite"
+                                            data-i18n="infinite_repeat"
+                                        >
+                                            Repeat ∞ times
+                                        </button>
+                                        <button
+                                            class="toggle-option"
+                                            data-value="finite"
+                                            data-i18n="finite_repeat"
+                                        >
+                                            Repeat for times / seconds
+                                        </button>
+                                    </div>
+                                    <div
+                                        class="expandable-content"
+                                        id="macro-repeat-finite-section"
+                                    >
+                                        <div class="expandable-inner">
+                                            <div class="finite-inputs-row">
+                                                <div
+                                                    class="coord-input-box"
+                                                    style="flex: 2"
+                                                >
+                                                    <input
+                                                        type="number"
+                                                        value="10"
+                                                        id="macro-repeat-count"
+                                                        min="1"
+                                                    />
+                                                </div>
+                                                <div
+                                                    class="toggle-row"
+                                                    id="macro-finite-mode-toggle"
+                                                    style="flex: 3; margin: 0"
+                                                >
+                                                    <button
+                                                        class="toggle-option active"
+                                                        data-value="times"
+                                                        data-i18n="times"
+                                                    >
+                                                        Times
+                                                    </button>
+                                                    <button
+                                                        class="toggle-option"
+                                                        data-value="seconds"
+                                                        data-i18n="seconds"
+                                                    >
+                                                        Seconds
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

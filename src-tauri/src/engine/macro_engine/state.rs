@@ -19,9 +19,13 @@ pub struct MacroEngineState {
 
     pub cancel_playback: Arc<AtomicBool>,
 
+    pub pause_playback: Arc<AtomicBool>,
+
     pub playback_generation: Arc<AtomicU64>,
 
     pub cancel_notify: Arc<Notify>,
+
+    pub pause_notify: Arc<Notify>,
 
     pub action_id_counter: Arc<AtomicU64>,
 
@@ -45,8 +49,10 @@ impl Default for MacroEngineState {
             repeat_mode: Arc::new(Mutex::new(MacroRepeatMode::default())),
             player_state: Arc::new(Mutex::new(MacroPlayerState::Stopped)),
             cancel_playback: Arc::new(AtomicBool::new(false)),
+            pause_playback: Arc::new(AtomicBool::new(false)),
             playback_generation: Arc::new(AtomicU64::new(0)),
             cancel_notify: Arc::new(Notify::new()),
+            pause_notify: Arc::new(Notify::new()),
             action_id_counter: Arc::new(AtomicU64::new(1)),
             recording_active: Arc::new(AtomicBool::new(false)),
             recording_supported: Arc::new(AtomicBool::new(true)),

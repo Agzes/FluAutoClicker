@@ -314,7 +314,7 @@ export function initStartStopControls() {
 
     void listen<MacroStatusPayload>("macro-status-changed", (event) => {
         const state = String(event.payload?.state || "stopped");
-        const isRunning = state === "playing";
+        const isRunning = state === "playing" || state === "paused";
         rememberRunningMode("macro", isRunning);
         setStartButtonState(isRunning);
         updateTabStates();

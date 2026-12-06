@@ -65,6 +65,61 @@ async fn sleep_cancellable(
     }
 }
 
+async fn wait_if_paused(
+    cancel: &std::sync::atomic::AtomicBool,
+    pause: &std::sync::atomic::AtomicBool,
+    cancel_notify: &tokio::sync::Notify,
+    pause_notify: &tokio::sync::Notify,
+) -> bool {
+    while pause.load(std::sync::atomic::Ordering::SeqCst) {
+        if cancel.load(std::sync::atomic::Ordering::SeqCst) {
+            return false;
+        }
+        tokio::select! {
+            _ = cancel_notify.notified() => return false,
+            _ = pause_notify.notified() => {}
+        }
+    }
+    !cancel.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+async fn sleep_pausable(
+    duration: Duration,
+    cancel: &std::sync::atomic::AtomicBool,
+    cancel_notify: &tokio::sync::Notify,
+    pause: &std::sync::atomic::AtomicBool,
+    pause_notify: &tokio::sync::Notify,
+) -> bool {
+    if !wait_if_paused(cancel, pause, cancel_notify, pause_notify).await {
+        return false;
+    }
+    if duration.is_zero() {
+        return true;
+    }
+    let mut remaining = duration;
+    while !remaining.is_zero() {
+        if !wait_if_paused(cancel, pause, cancel_notify, pause_notify).await {
+            return false;
+        }
+        let started = Instant::now();
+        tokio::select! {
+            _ = sleep(remaining) => {
+                return !cancel.load(std::sync::atomic::Ordering::SeqCst);
+            }
+            _ = cancel_notify.notified() => {
+                return false;
+            }
+            _ = pause_notify.notified() => {
+                if cancel.load(std::sync::atomic::Ordering::SeqCst) {
+                    return false;
+                }
+                remaining = remaining.saturating_sub(started.elapsed());
+            }
+        }
+    }
+    !cancel.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 async fn sleep_until_offset(start: Instant, offset_ms: u64) {
     let target = Duration::from_millis(offset_ms);
     let elapsed = start.elapsed();
@@ -84,6 +139,8 @@ async fn execute_action(
     multiplier: f64,
     cancel_flag: &std::sync::atomic::AtomicBool,
     cancel_notify: &tokio::sync::Notify,
+    pause_flag: &std::sync::atomic::AtomicBool,
+    pause_notify: &tokio::sync::Notify,
 ) -> Result<(), String> {
     match &action.config {
         MacroActionConfig::Mouse {
@@ -249,10 +306,12 @@ async fn execute_action(
             }
         }
         MacroActionConfig::Sleep { duration_ms } => {
-            let _ = sleep_cancellable(
+            let _ = sleep_pausable(
                 Duration::from_millis((*duration_ms as f64 / multiplier).round() as u64),
                 cancel_flag,
                 cancel_notify,
+                pause_flag,
+                pause_notify,
             )
             .await;
         }
@@ -381,6 +440,8 @@ async fn execute_action(
     multiplier: f64,
     cancel_flag: &std::sync::atomic::AtomicBool,
     cancel_notify: &tokio::sync::Notify,
+    pause_flag: &std::sync::atomic::AtomicBool,
+    pause_notify: &tokio::sync::Notify,
 ) -> Result<(), String> {
     match &action.config {
         MacroActionConfig::Mouse {
@@ -480,10 +541,12 @@ async fn execute_action(
             }
         }
         MacroActionConfig::Sleep { duration_ms } => {
-            let _ = sleep_cancellable(
+            let _ = sleep_pausable(
                 Duration::from_millis((*duration_ms as f64 / multiplier).round() as u64),
                 cancel_flag,
                 cancel_notify,
+                pause_flag,
+                pause_notify,
             )
             .await;
         }
@@ -1124,7 +1187,9 @@ pub async fn start_actions_playback(
     }
 
     let mut player_state_guard = state.player_state.lock().await;
-    if *player_state_guard == MacroPlayerState::Playing {
+    if *player_state_guard == MacroPlayerState::Playing
+        || *player_state_guard == MacroPlayerState::Paused
+    {
         return Ok(());
     }
     *player_state_guard = MacroPlayerState::Playing;
@@ -1133,11 +1198,15 @@ pub async fn start_actions_playback(
     state
         .cancel_playback
         .store(false, std::sync::atomic::Ordering::SeqCst);
+    state
+        .pause_playback
+        .store(false, std::sync::atomic::Ordering::SeqCst);
     let generation = state
         .playback_generation
         .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
         + 1;
     state.cancel_notify.notify_waiters();
+    state.pause_notify.notify_waiters();
 
     let _ = app_handle.emit(
         "macro-status-changed",
@@ -1251,7 +1320,21 @@ async fn playback_loop(
         }
 
         for (action_index, action) in actions.iter().enumerate() {
-            if cancel_flag.load(std::sync::atomic::Ordering::SeqCst) {
+            if !wait_if_paused(
+                &cancel_flag,
+                &state.pause_playback,
+                &state.cancel_notify,
+                &state.pause_notify,
+            )
+            .await
+            {
+                break;
+            }
+            if state
+                .playback_generation
+                .load(std::sync::atomic::Ordering::SeqCst)
+                != generation
+            {
                 break;
             }
 
@@ -1286,6 +1369,8 @@ async fn playback_loop(
                 speed_multiplier,
                 &cancel_flag,
                 &state.cancel_notify,
+                &state.pause_playback,
+                &state.pause_notify,
             )
             .await;
 
@@ -1296,6 +1381,8 @@ async fn playback_loop(
                 speed_multiplier,
                 &cancel_flag,
                 &state.cancel_notify,
+                &state.pause_playback,
+                &state.pause_notify,
             )
             .await;
 
@@ -1328,10 +1415,12 @@ async fn playback_loop(
             };
 
             if wait_ms > 0
-                && !sleep_cancellable(
+                && !sleep_pausable(
                     Duration::from_millis(wait_ms),
                     &cancel_flag,
                     &state.cancel_notify,
+                    &state.pause_playback,
+                    &state.pause_notify,
                 )
                 .await
             {
@@ -1380,11 +1469,57 @@ async fn playback_loop(
     }
 }
 
+pub async fn toggle_pause_playback(
+    state: &MacroEngineState,
+    app_handle: tauri::AppHandle,
+) -> Result<bool, String> {
+    let mut player_state_guard = state.player_state.lock().await;
+    match *player_state_guard {
+        MacroPlayerState::Playing => {
+            *player_state_guard = MacroPlayerState::Paused;
+            drop(player_state_guard);
+            state
+                .pause_playback
+                .store(true, std::sync::atomic::Ordering::SeqCst);
+            state.pause_notify.notify_waiters();
+            let _ = app_handle.emit(
+                "macro-status-changed",
+                serde_json::json!({
+                    "state": "paused"
+                }),
+            );
+            Ok(true)
+        }
+        MacroPlayerState::Paused => {
+            *player_state_guard = MacroPlayerState::Playing;
+            drop(player_state_guard);
+            state
+                .pause_playback
+                .store(false, std::sync::atomic::Ordering::SeqCst);
+            state.pause_notify.notify_waiters();
+            let _ = app_handle.emit(
+                "macro-status-changed",
+                serde_json::json!({
+                    "state": "playing"
+                }),
+            );
+            Ok(false)
+        }
+        MacroPlayerState::Stopped | MacroPlayerState::Recording => {
+            Err("Macro is not currently playing.".to_string())
+        }
+    }
+}
+
 pub async fn stop_playback(state: &MacroEngineState, app_handle: tauri::AppHandle) {
+    state
+        .pause_playback
+        .store(false, std::sync::atomic::Ordering::SeqCst);
     state
         .cancel_playback
         .store(true, std::sync::atomic::Ordering::SeqCst);
     state.cancel_notify.notify_waiters();
+    state.pause_notify.notify_waiters();
     *state.player_state.lock().await = MacroPlayerState::Stopped;
     let _ = app_handle.emit(
         "macro-step-changed",
@@ -1493,5 +1628,39 @@ mod tests {
 
         assert!(!completed);
         assert!(start.elapsed() < std::time::Duration::from_secs(1));
+    }
+
+    #[tokio::test]
+    async fn sleep_pausable_waits_while_paused_then_resumes() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::sync::Arc;
+        use tokio::sync::Notify;
+
+        let cancel = Arc::new(AtomicBool::new(false));
+        let cancel_notify = Arc::new(Notify::new());
+        let pause = Arc::new(AtomicBool::new(true));
+        let pause_notify = Arc::new(Notify::new());
+
+        let pause_clone = Arc::clone(&pause);
+        let pause_notify_clone = Arc::clone(&pause_notify);
+
+        tokio::spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_millis(40)).await;
+            pause_clone.store(false, Ordering::SeqCst);
+            pause_notify_clone.notify_waiters();
+        });
+
+        let start = std::time::Instant::now();
+        let completed = super::sleep_pausable(
+            std::time::Duration::from_millis(15),
+            &cancel,
+            &cancel_notify,
+            &pause,
+            &pause_notify,
+        )
+        .await;
+
+        assert!(completed);
+        assert!(start.elapsed() >= std::time::Duration::from_millis(45));
     }
 }

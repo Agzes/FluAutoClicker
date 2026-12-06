@@ -340,7 +340,12 @@ fn running_mode_from_state(state: &Arc<AppState>) -> Option<String> {
         .macro_engine
         .player_state
         .try_lock()
-        .is_ok_and(|player_state| matches!(*player_state, MacroPlayerState::Playing))
+        .is_ok_and(|player_state| {
+            matches!(
+                *player_state,
+                MacroPlayerState::Playing | MacroPlayerState::Paused
+            )
+        })
     {
         return Some("macro".to_string());
     }
@@ -1154,7 +1159,11 @@ pub fn run() {
             batch_edit_macro_actions,
             reorder_macro_actions,
             clear_macros,
+            export_macro_json,
+            import_macro_json,
+            import_macro_file,
             toggle_macro_player,
+            toggle_macro_pause,
             play_macro_actions,
             set_macro_repeat_mode,
             set_macro_repeat_count,

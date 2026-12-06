@@ -35,9 +35,10 @@ pub async fn get_runtime_status(
     let macro_state = match macro_player_state {
         MacroPlayerState::Stopped => "stopped",
         MacroPlayerState::Playing => "playing",
+        MacroPlayerState::Paused => "paused",
         MacroPlayerState::Recording => "recording",
     };
-    let macro_running = macro_state == "playing";
+    let macro_running = matches!(macro_state, "playing" | "paused");
     let running_mode = if mouse_running {
         Some("mouse")
     } else if keyboard_running {

@@ -18,7 +18,7 @@ pub async fn toggle_macro_player(
     let current_state = state.macro_engine.player_state.lock().await.clone();
 
     match current_state {
-        MacroPlayerState::Playing => {
+        MacroPlayerState::Playing | MacroPlayerState::Paused => {
             drop(state.macro_engine.player_state.lock().await);
             crate::engine::macro_engine::playback::stop_playback(&state.macro_engine, app).await;
             Ok(false)
@@ -32,6 +32,14 @@ pub async fn toggle_macro_player(
             Ok(true)
         }
     }
+}
+
+#[tauri::command]
+pub async fn toggle_macro_pause(
+    state: State<'_, Arc<AppState>>,
+    app: AppHandle,
+) -> Result<bool, String> {
+    crate::engine::macro_engine::playback::toggle_pause_playback(&state.macro_engine, app).await
 }
 
 #[tauri::command]
@@ -136,6 +144,7 @@ pub async fn get_macro_player_state(state: State<'_, Arc<AppState>>) -> Result<S
     Ok(match player_state {
         MacroPlayerState::Stopped => "stopped".to_string(),
         MacroPlayerState::Playing => "playing".to_string(),
+        MacroPlayerState::Paused => "paused".to_string(),
         MacroPlayerState::Recording => "recording".to_string(),
     })
 }

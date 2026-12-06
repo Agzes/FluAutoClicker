@@ -182,5 +182,6 @@ pub enum MacroPlayerState {
     #[default]
     Stopped,
     Playing,
+    Paused,
     Recording,
 }

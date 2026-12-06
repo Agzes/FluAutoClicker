@@ -128,7 +128,10 @@ pub async fn start_recording(state: &MacroEngineState, app: AppHandle) -> Result
     }
 
     let player_state = state.player_state.lock().await.clone();
-    if player_state == MacroPlayerState::Playing {
+    if matches!(
+        player_state,
+        MacroPlayerState::Playing | MacroPlayerState::Paused
+    ) {
         return Err("Stop macro playback before starting a recording.".to_string());
     }
 
