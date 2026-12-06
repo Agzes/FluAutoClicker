@@ -23,15 +23,15 @@ FluAutoClicker is a Rust + Tauri desktop app for fast, configurable input automa
 
 - **Mouse mode**: automate left, right, middle mouse buttons.
 - **Keyboard mode**: repeat a key or key combination, including modifiers such as Ctrl, Alt, Shift, and Win/Super.
-- **Macro mode**: build, record, reorder, duplicate, and replay multi-step macros with mouse, movement, keyboard, and delay actions.
+- **Macro mode**: build, record, reorder, duplicate, pause/resume, undo/redo, import/export (`.flumacro` / JSON), and replay multi-step macros with mouse, movement, keyboard, and delay actions.
 - **Press or hold behavior**: use regular presses or hold actions with configurable durations.
 - **Current or fixed cursor position**: click where the cursor is, or target a saved coordinate.
 - **Repeat control**: run forever, repeat a fixed number of times, or run for a fixed duration.
 - **Timing variation**: add random variation to mouse or keyboard intervals.
-- **Mouse Jiggler**: keep the cursor moving with random, linear, circle, or O-Zone behavior.
+- **Mouse Jiggler**: keep the cursor moving with random, linear, circle, Lissajous, or O-Zone behavior.
 - **Profiles and config import/export**: save different automation setups and move them as JSON.
-- **Global hotkeys**: start/stop the active mode, pick cursor position, and toggle macro recording.
-- **System tray**: keep the app available while minimized.
+- **Global hotkeys**: start/stop the active mode, pick cursor position, toggle macro recording, and trigger panic stop.
+- **System tray**: keep the app available while minimized and switch mode, jiggler, or profiles from the tray menu.
 - **CLI hooks**: start, stop, toggle, or exit from the command line.
 - **Open source**: licensed under GPL-3.0.
 
@@ -68,11 +68,11 @@ Macros can be recorded, edited, duplicated, reordered with drag-and-drop, saved,
 
 ## Platform Support
 
-| Platform | Status       | Notes                                                                                                                                                                                                                                                                               |
-| -------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Windows  | Supported    | Main development target. Acrylic window effects, startup registration, tray, hotkeys, mouse mode, keyboard mode, and macro playback are supported.                                                                                                                                  |
-| Linux    | Beta support | CI builds AppImage, DEB, and RPM artifacts. Mouse and keyboard automation use `/dev/uinput`; permissions may need to be granted. Global hotkeys work on X11 and on Hyprland (through its `hyprland-global-shortcuts-v1` protocol). Other Wayland compositors are not supported yet. |
-| macOS    | Source-level | Tauri and the input backend can target macOS, but no release builds are currently published by this repository. Not tested, not guaranteed to work.                                                                                                                                 |
+| Platform | Status       | Notes                                                                                                                                                                                                                                                                                                                                                                      |
+| -------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows  | Supported    | Main development target. Acrylic window effects, startup registration, tray, hotkeys, mouse mode, keyboard mode, and macro playback are supported.                                                                                                                                                                                                                         |
+| Linux    | Beta support | CI builds AppImage, DEB, and RPM artifacts. Mouse and keyboard automation use `/dev/uinput`; permissions may need to be granted. Global hotkeys work on X11, Hyprland (`hyprland-global-shortcuts-v1`), and XDG Desktop Portal Wayland sessions; system accent color sync and autostart (XDG DEs & [`totray`](https://github.com/Agzes/ToTray) on Hyprland) are supported. |
+| macOS    | Source-level | Tauri and the input backend can target macOS, but no release builds are currently published by this repository. Not tested, not guaranteed to work.                                                                                                                                                                                                                        |
 
 ### Linux uinput permissions
 
@@ -96,11 +96,12 @@ For daily use, prefer a udev rule instead of changing permissions manually after
 
 Default runtime hotkeys: (can be changed in UI)
 
-| Action                        | Default        |
-| ----------------------------- | -------------- |
-| Toggle active mode start/stop | `F6`           |
-| Pick cursor position          | `Ctrl+P`       |
-| Toggle macro recording        | `Ctrl+Shift+R` |
+| Action                              | Default                |
+| ----------------------------------- | ---------------------- |
+| Toggle active mode start/stop       | `F6`                   |
+| Pick cursor position                | `Ctrl+P`               |
+| Toggle macro recording              | `Ctrl+Shift+R`         |
+| Panic stop (halt all & hide window) | `Ctrl+Shift+Backspace` |
 
 The app also exposes command-line switches through the Tauri CLI plugin: (beta)
 
@@ -129,7 +130,7 @@ Requirements:
 
 - Rust stable (rustup recommended)
 - Node.js 20+
-- pnpm 9+ (you can try use npm, but not recommended)
+- pnpm 11+ (you can try use npm, but not recommended)
 - Platform dependencies required by Tauri (webview2 on windows, libgtk3-dev on linux, or other, check Tauri docs)
 
 Install dependencies:
