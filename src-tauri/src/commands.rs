@@ -436,6 +436,7 @@ pub async fn save_profile_cmd(
         "profiles-updated",
         serde_json::json!({ "active_profile": normalized_name }),
     );
+    crate::refresh_tray_menu(&app);
     Ok(next_config)
 }
 
@@ -451,6 +452,7 @@ pub async fn load_profile_cmd(
         "profiles-updated",
         serde_json::json!({ "active_profile": normalized_name }),
     );
+    crate::refresh_tray_menu(&app);
     Ok(profile)
 }
 
@@ -657,11 +659,16 @@ pub fn toggle_clicker(
         "status-changed",
         serde_json::json!({ "running": new_state }),
     );
+    crate::refresh_tray_menu(&app);
     new_state
 }
 
 #[tauri::command]
-pub fn set_active_app_mode(state: State<'_, Arc<AppState>>, mode: String) -> Result<(), String> {
+pub fn set_active_app_mode(
+    state: State<'_, Arc<AppState>>,
+    app: AppHandle,
+    mode: String,
+) -> Result<(), String> {
     match mode.as_str() {
         "mouse" | "keyboard" | "macro" => {
             let mut active_mode = state
@@ -669,6 +676,7 @@ pub fn set_active_app_mode(state: State<'_, Arc<AppState>>, mode: String) -> Res
                 .lock()
                 .map_err(|_| "Failed to lock active mode.".to_string())?;
             *active_mode = mode;
+            crate::refresh_tray_menu(&app);
             Ok(())
         }
         _ => Err("Unknown app mode.".to_string()),
@@ -728,6 +736,7 @@ pub fn toggle_jiggler(state: State<'_, Arc<AppState>>, app: AppHandle) -> bool {
     {
         prepare_ozone_for_clicker_start(state.inner(), &app, false);
     }
+    crate::refresh_tray_menu(&app);
     new_val
 }
 
@@ -1368,6 +1377,7 @@ pub fn toggle_keyboard_clicker(state: State<'_, Arc<AppState>>, app: AppHandle) 
         "keyboard-status-changed",
         serde_json::json!({ "running": new_state }),
     );
+    crate::refresh_tray_menu(&app);
     new_state
 }
 

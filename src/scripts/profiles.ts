@@ -640,6 +640,9 @@ export function initProfiles() {
     void listen("profiles-updated", () => {
         void refreshProfiles();
     });
+    void listen<AppConfigFile>("tray-profile-loaded", (event) => {
+        applyPersistedConfig(event.payload);
+    });
     void refreshProfiles().catch((e) =>
         notify(formatInvokeError(e), "error", 2800),
     );

@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { getPlatformCapabilities } from "./platform-capabilities";
 import { updateSliderFill, updateIndicator, formatDuration } from "./utils";
 import { t } from "./i18n";
@@ -582,6 +583,13 @@ export function initTabs(
     );
     window.addEventListener("settings-applied", syncPressedStates);
     window.addEventListener("flu:mode-changed", syncPressedStates);
+
+    void listen<{ mode?: string }>("tray-mode-changed", (event) => {
+        const mode = event.payload?.mode;
+        if (isAppMode(mode)) {
+            setSelectedMode(mode);
+        }
+    });
 }
 
 export function updateTabStates() {

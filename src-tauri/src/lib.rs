@@ -12,7 +12,7 @@ use crate::engine::state::{
     AppState, ClickMode, ClickType, HoldUnit, HotkeyAction, JigglerPattern, KeyboardModifier,
     MouseButton, PositionMode, RepeatMode, RepeatUnit, RuntimeHotkeys,
 };
-use tauri::menu::MenuBuilder;
+use tauri::menu::{CheckMenuItemBuilder, Menu, MenuBuilder, MenuItemBuilder, SubmenuBuilder};
 use tauri::tray::{
     MouseButton as TrayMouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent,
 };
@@ -307,6 +307,7 @@ fn set_clicker_running(app: &AppHandle, state: &Arc<AppState>, running: bool) {
             .store(false, Ordering::SeqCst);
     }
     let _ = app.emit("status-changed", serde_json::json!({ "running": running }));
+    refresh_tray_menu(app);
 }
 
 fn active_mode_from_state(state: &Arc<AppState>) -> String {
@@ -367,18 +368,228 @@ async fn set_mode_running(app: AppHandle, state: Arc<AppState>, mode: String, ru
                     );
                 }
             } else {
-                crate::engine::macro_engine::playback::stop_playback(&state.macro_engine, app)
-                    .await;
+                crate::engine::macro_engine::playback::stop_playback(
+                    &state.macro_engine,
+                    app.clone(),
+                )
+                .await;
             }
         }
         _ => {
             set_clicker_running(&app, &state, running);
         }
     }
+    refresh_tray_menu(&app);
 }
 
+const TRAY_ID: &str = "main";
+const TRAY_TOGGLE_RUN_ID: &str = "tray_toggle_run";
+const TRAY_MODE_MOUSE_ID: &str = "tray_mode_mouse";
+const TRAY_MODE_KEYBOARD_ID: &str = "tray_mode_keyboard";
+const TRAY_MODE_MACRO_ID: &str = "tray_mode_macro";
+const TRAY_JIGGLER_ID: &str = "tray_jiggler";
+const TRAY_PROFILE_PREFIX: &str = "tray_profile:";
 const TRAY_SHOW_ID: &str = "show";
 const TRAY_QUIT_ID: &str = "quit";
+
+fn format_mode_label(mode: &str) -> &'static str {
+    match mode {
+        "keyboard" => "Keyboard",
+        "macro" => "Macro",
+        _ => "Mouse",
+    }
+}
+
+fn build_tray_menu(
+    app: &AppHandle,
+    state: &Arc<AppState>,
+    profiles: &[String],
+    active_profile: &str,
+) -> Result<Menu<tauri::Wry>, tauri::Error> {
+    let running_mode = running_mode_from_state(state);
+    let active_mode = active_mode_from_state(state);
+    let can_switch = running_mode.is_none();
+
+    let toggle_label = if let Some(ref running) = running_mode {
+        format!("Stop ({})", format_mode_label(running))
+    } else {
+        format!("Start ({})", format_mode_label(&active_mode))
+    };
+
+    let toggle_item = MenuItemBuilder::with_id(TRAY_TOGGLE_RUN_ID, toggle_label).build(app)?;
+
+    let mode_mouse = CheckMenuItemBuilder::with_id(TRAY_MODE_MOUSE_ID, "Mouse")
+        .checked(active_mode == "mouse")
+        .enabled(can_switch)
+        .build(app)?;
+    let mode_keyboard = CheckMenuItemBuilder::with_id(TRAY_MODE_KEYBOARD_ID, "Keyboard")
+        .checked(active_mode == "keyboard")
+        .enabled(can_switch)
+        .build(app)?;
+    let mode_macro = CheckMenuItemBuilder::with_id(TRAY_MODE_MACRO_ID, "Macro")
+        .checked(active_mode == "macro")
+        .enabled(can_switch)
+        .build(app)?;
+
+    let mode_submenu = SubmenuBuilder::with_id(app, "tray_mode_menu", "Mode")
+        .item(&mode_mouse)
+        .item(&mode_keyboard)
+        .item(&mode_macro)
+        .build()?;
+
+    let mut profiles_submenu_builder =
+        SubmenuBuilder::with_id(app, "tray_profiles_menu", "Profiles");
+    for name in profiles {
+        let profile_item =
+            CheckMenuItemBuilder::with_id(format!("{TRAY_PROFILE_PREFIX}{name}"), name)
+                .checked(name == active_profile)
+                .enabled(can_switch)
+                .build(app)?;
+        profiles_submenu_builder = profiles_submenu_builder.item(&profile_item);
+    }
+    let profiles_submenu = profiles_submenu_builder.build()?;
+
+    let jiggler_item = CheckMenuItemBuilder::with_id(TRAY_JIGGLER_ID, "Mouse Jiggler")
+        .checked(state.is_jiggler_active.load(Ordering::SeqCst))
+        .build(app)?;
+
+    MenuBuilder::new(app)
+        .item(&toggle_item)
+        .item(&mode_submenu)
+        .item(&profiles_submenu)
+        .item(&jiggler_item)
+        .separator()
+        .text(TRAY_SHOW_ID, "Show FluAutoClicker")
+        .separator()
+        .text(TRAY_QUIT_ID, "Quit")
+        .build()
+}
+
+pub(crate) fn refresh_tray_menu(app: &AppHandle) {
+    let app_handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let Some(state) = app_handle.try_state::<Arc<AppState>>() else {
+            return;
+        };
+        let state_arc = state.inner().clone();
+        let config = crate::engine::config_store::load_config_or_default().await;
+        let _ = crate::engine::config_store::ensure_default_profile(&config).await;
+        let mut profiles = crate::engine::config_store::list_profiles()
+            .await
+            .unwrap_or_default();
+        if !profiles.iter().any(|name| name == "default") {
+            profiles.push("default".to_string());
+            profiles.sort();
+        }
+        let active_profile = if config.active_profile.trim().is_empty() {
+            "default".to_string()
+        } else {
+            config.active_profile
+        };
+
+        let Ok(menu) = build_tray_menu(&app_handle, &state_arc, &profiles, &active_profile) else {
+            return;
+        };
+        if let Some(tray) = app_handle.tray_by_id(TRAY_ID) {
+            let _ = tray.set_menu(Some(menu));
+            let tooltip = if running_mode_from_state(&state_arc).is_some() {
+                "FluAutoClicker — Running"
+            } else {
+                "FluAutoClicker"
+            };
+            let _ = tray.set_tooltip(Some(tooltip));
+        }
+    });
+}
+
+fn handle_tray_menu_event(app: &AppHandle, event_id: &str) {
+    match event_id {
+        TRAY_SHOW_ID => {
+            let _ = reveal_main_window(app);
+        }
+        TRAY_QUIT_ID => {
+            if let Some(state) = app.try_state::<Arc<AppState>>() {
+                stop_all_engines_on_exit(&state);
+            }
+            app.exit(0);
+        }
+        TRAY_TOGGLE_RUN_ID => {
+            let Some(state) = app.try_state::<Arc<AppState>>() else {
+                return;
+            };
+            let state_arc = state.inner().clone();
+            let app_handle = app.clone();
+            tauri::async_runtime::spawn(async move {
+                if let Some(running_mode) = running_mode_from_state(&state_arc) {
+                    set_mode_running(app_handle, state_arc, running_mode, false).await;
+                } else {
+                    let mode = active_mode_from_state(&state_arc);
+                    set_mode_running(app_handle, state_arc, mode, true).await;
+                }
+            });
+        }
+        TRAY_MODE_MOUSE_ID | TRAY_MODE_KEYBOARD_ID | TRAY_MODE_MACRO_ID => {
+            let Some(state) = app.try_state::<Arc<AppState>>() else {
+                return;
+            };
+            if running_mode_from_state(state.inner()).is_some() {
+                refresh_tray_menu(app);
+                return;
+            }
+            let next_mode = match event_id {
+                TRAY_MODE_KEYBOARD_ID => "keyboard",
+                TRAY_MODE_MACRO_ID => "macro",
+                _ => "mouse",
+            };
+            if let Ok(mut active_mode) = state.active_mode.lock() {
+                *active_mode = next_mode.to_string();
+            }
+            let _ = app.emit(
+                "tray-mode-changed",
+                serde_json::json!({ "mode": next_mode }),
+            );
+            refresh_tray_menu(app);
+        }
+        TRAY_JIGGLER_ID => {
+            let Some(state) = app.try_state::<Arc<AppState>>() else {
+                return;
+            };
+            let next_state = !state.is_jiggler_active.load(Ordering::SeqCst);
+            state.is_jiggler_active.store(next_state, Ordering::SeqCst);
+            let _ = app.emit(
+                "jiggler-status-changed",
+                serde_json::json!({ "active": next_state }),
+            );
+            refresh_tray_menu(app);
+        }
+        _ => {
+            if let Some(profile_name) = event_id.strip_prefix(TRAY_PROFILE_PREFIX) {
+                let Some(state) = app.try_state::<Arc<AppState>>() else {
+                    return;
+                };
+                if running_mode_from_state(state.inner()).is_some() {
+                    refresh_tray_menu(app);
+                    return;
+                }
+                let state_arc = state.inner().clone();
+                let app_handle = app.clone();
+                let name = profile_name.to_string();
+                tauri::async_runtime::spawn(async move {
+                    if let Ok(profile) =
+                        load_and_activate_profile(&app_handle, &state_arc, &name).await
+                    {
+                        let _ = app_handle.emit("tray-profile-loaded", &profile);
+                        let _ = app_handle.emit(
+                            "profiles-updated",
+                            serde_json::json!({ "active_profile": name }),
+                        );
+                    }
+                    refresh_tray_menu(&app_handle);
+                });
+            }
+        }
+    }
+}
 
 pub(crate) fn reveal_main_window(app: &AppHandle) -> Result<(), String> {
     let window = app
@@ -394,27 +605,16 @@ pub(crate) fn reveal_main_window(app: &AppHandle) -> Result<(), String> {
 }
 
 fn setup_tray(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    let menu = MenuBuilder::new(app)
-        .text(TRAY_SHOW_ID, "Show FluAutoClicker")
-        .separator()
-        .text(TRAY_QUIT_ID, "Quit")
-        .build()?;
+    let state = app.state::<Arc<AppState>>().inner().clone();
+    let default_profiles = vec!["default".to_string()];
+    let menu = build_tray_menu(app.handle(), &state, &default_profiles, "default")?;
 
-    let mut tray = TrayIconBuilder::with_id("main")
+    let mut tray = TrayIconBuilder::with_id(TRAY_ID)
         .menu(&menu)
         .show_menu_on_left_click(false)
         .tooltip("FluAutoClicker")
-        .on_menu_event(|app, event| match event.id().0.as_str() {
-            TRAY_SHOW_ID => {
-                let _ = reveal_main_window(app);
-            }
-            TRAY_QUIT_ID => {
-                if let Some(state) = app.try_state::<Arc<AppState>>() {
-                    state.is_quitting.store(true, Ordering::SeqCst);
-                }
-                app.exit(0);
-            }
-            _ => {}
+        .on_menu_event(|app, event| {
+            handle_tray_menu_event(app, event.id().0.as_str());
         })
         .on_tray_icon_event(|tray, event| match event {
             TrayIconEvent::DoubleClick {
@@ -1090,6 +1290,7 @@ pub fn run() {
                 }
                 let _ = register_runtime_hotkeys(app.handle(), &fallback_hotkeys);
             }
+            refresh_tray_menu(app.handle());
             info!("FluAutoClicker startup complete");
             Ok(())
         })
