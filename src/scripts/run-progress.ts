@@ -7,6 +7,9 @@ type ClickerProgressPayload = {
     current?: number;
     total?: number;
     remaining_secs?: number | null;
+    clicks?: number;
+    elapsed_ms?: number;
+    actual_cps?: number;
 };
 
 type MacroStepPayload = {
@@ -82,6 +85,19 @@ function describeMacroAction(actionId: number): string {
     return t("tab.macro", "Macro");
 }
 
+const RUN_PROGRESS_STORAGE_KEY = "flu-show-run-progress";
+
+export function isRunProgressEnabled(): boolean {
+    return localStorage.getItem(RUN_PROGRESS_STORAGE_KEY) !== "false";
+}
+
+export function setRunProgressEnabled(enabled: boolean) {
+    localStorage.setItem(RUN_PROGRESS_STORAGE_KEY, String(enabled));
+    if (!enabled) {
+        hideProgressBar();
+    }
+}
+
 function setProgressBar(visible: boolean, percent = 0, label = "", meta = "") {
     const bar = document.getElementById("run-progress-bar");
     const fill = document.getElementById("run-progress-fill");
@@ -89,8 +105,9 @@ function setProgressBar(visible: boolean, percent = 0, label = "", meta = "") {
     const metaEl = document.getElementById("run-progress-meta");
     if (!bar) return;
 
-    bar.classList.toggle("visible", visible);
-    if (!visible) {
+    const shouldShow = visible && isRunProgressEnabled();
+    bar.classList.toggle("visible", shouldShow);
+    if (!shouldShow) {
         if (fill) fill.style.width = "0%";
         return;
     }
@@ -110,55 +127,53 @@ function hideProgressBar() {
     setProgressBar(false);
 }
 
-export function initRunProgress() {
-    void listen<ClickerProgressPayload>("clicker-progress", (event) => {
-        const payload = event.payload || {};
+function renderClickerProgress(label: string, payload: ClickerProgressPayload) {
+    const unit = payload.unit || "times";
+    const clicks = Number(payload.clicks ?? payload.current ?? 0);
+    const actualCps = typeof payload.actual_cps === "number" ? payload.actual_cps : 0;
+    const elapsedSecs =
+        typeof payload.elapsed_ms === "number" ? payload.elapsed_ms / 1000 : 0;
+    const cpsPart = actualCps > 0 ? ` · ${actualCps.toFixed(1)} CPS` : "";
+
+    scheduleRender(() => {
+        if (unit === "infinite") {
+            const elapsedPart = elapsedSecs > 0 ? ` · ${formatRemainingSecs(elapsedSecs)}` : "";
+            setProgressBar(true, 0, label, `${clicks}${cpsPart}${elapsedPart}`);
+            return;
+        }
+
         const current = Number(payload.current ?? 0);
         const total = Math.max(1, Number(payload.total ?? 1));
-        const unit = payload.unit === "seconds" ? "seconds" : "times";
         const remaining =
             typeof payload.remaining_secs === "number"
                 ? payload.remaining_secs
                 : null;
+        const pct = (current / total) * 100;
+        const countText =
+            unit === "seconds"
+                ? `${formatRemainingSecs(current)} / ${formatRemainingSecs(total)}`
+                : `${current} / ${total}`;
+        const remPart =
+            remaining !== null && remaining > 0
+                ? ` · ~${formatRemainingSecs(remaining)}`
+                : "";
+        setProgressBar(true, pct, label, `${countText}${cpsPart}${remPart}`);
+    });
+}
 
-        scheduleRender(() => {
-            const pct = (current / total) * 100;
-            const label = t("progress.mouse_running", "Mouse Clicker");
-            const countText =
-                unit === "seconds"
-                    ? `${formatRemainingSecs(current)} / ${formatRemainingSecs(total)}`
-                    : `${current} / ${total}`;
-            const meta =
-                remaining !== null && remaining > 0
-                    ? `${countText} · ~${formatRemainingSecs(remaining)}`
-                    : countText;
-            setProgressBar(true, pct, label, meta);
-        });
+export function initRunProgress() {
+    void listen<ClickerProgressPayload>("clicker-progress", (event) => {
+        renderClickerProgress(
+            t("progress.mouse_running", "Mouse Clicker"),
+            event.payload || {},
+        );
     });
 
     void listen<ClickerProgressPayload>("keyboard-progress", (event) => {
-        const payload = event.payload || {};
-        const current = Number(payload.current ?? 0);
-        const total = Math.max(1, Number(payload.total ?? 1));
-        const unit = payload.unit === "seconds" ? "seconds" : "times";
-        const remaining =
-            typeof payload.remaining_secs === "number"
-                ? payload.remaining_secs
-                : null;
-
-        scheduleRender(() => {
-            const pct = (current / total) * 100;
-            const label = t("progress.keyboard_running", "Keyboard Clicker");
-            const countText =
-                unit === "seconds"
-                    ? `${formatRemainingSecs(current)} / ${formatRemainingSecs(total)}`
-                    : `${current} / ${total}`;
-            const meta =
-                remaining !== null && remaining > 0
-                    ? `${countText} · ~${formatRemainingSecs(remaining)}`
-                    : countText;
-            setProgressBar(true, pct, label, meta);
-        });
+        renderClickerProgress(
+            t("progress.keyboard_running", "Keyboard Clicker"),
+            event.payload || {},
+        );
     });
 
     void listen<MacroStepPayload>("macro-step-changed", (event) => {
@@ -207,11 +222,39 @@ export function initRunProgress() {
     });
 
     void listen<{ running?: boolean }>("status-changed", (event) => {
-        if (!event.payload?.running) hideProgressBar();
+        if (!event.payload?.running) {
+            hideProgressBar();
+            return;
+        }
+        scheduleRender(() => {
+            setProgressBar(
+                true,
+                0,
+                t("progress.mouse_running", "Mouse Clicker"),
+                t(
+                    "progress.waiting_focus",
+                    "Switch focus away from FluAutoClicker to begin",
+                ),
+            );
+        });
     });
 
     void listen<{ running?: boolean }>("keyboard-status-changed", (event) => {
-        if (!event.payload?.running) hideProgressBar();
+        if (!event.payload?.running) {
+            hideProgressBar();
+            return;
+        }
+        scheduleRender(() => {
+            setProgressBar(
+                true,
+                0,
+                t("progress.keyboard_running", "Keyboard Clicker"),
+                t(
+                    "progress.waiting_focus",
+                    "Switch focus away from FluAutoClicker to begin",
+                ),
+            );
+        });
     });
 
     void listen<{ state?: string }>("macro-status-changed", (event) => {

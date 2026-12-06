@@ -7,6 +7,7 @@ import {
 } from "./platform-capabilities";
 import { setSelectedMode } from "./ui";
 import type { AppMode } from "./ui";
+import { isRunProgressEnabled, setRunProgressEnabled } from "./run-progress";
 import { updateIndicator, updateSliderFill } from "./utils";
 import { t } from "./i18n";
 import {
@@ -49,6 +50,7 @@ export type AppConfigFile = {
         language: string;
         autostart: boolean;
         minimize_to_tray: boolean;
+        show_run_progress: boolean;
         stop_on_custom_position_move: boolean;
         reduce_motion: string;
     };
@@ -133,6 +135,7 @@ function defaultConfig(): AppConfigFile {
             language: "en",
             autostart: false,
             minimize_to_tray: false,
+            show_run_progress: true,
             stop_on_custom_position_move: true,
             reduce_motion: "none",
         },
@@ -500,6 +503,9 @@ function applyConfigToUi(config: AppConfigFile) {
             );
     }
     setToggleState("tray-toggle", config.general.minimize_to_tray);
+    const showRunProgress = config.general.show_run_progress !== false;
+    setToggleState("run-progress-toggle", showRunProgress);
+    setRunProgressEnabled(showRunProgress);
     setToggleState("remove-italic-toggle", config.general.remove_italic);
     setToggleState("acrylic-toggle", frontendState.acrylic_enabled === true);
     setToggleState(
@@ -676,6 +682,11 @@ async function captureConfigSnapshot(): Promise<AppConfigFile> {
                     .getElementById("tray-toggle")
                     ?.classList.contains("active") ??
                 base.general.minimize_to_tray,
+            show_run_progress:
+                document
+                    .getElementById("run-progress-toggle")
+                    ?.classList.contains("active") ??
+                isRunProgressEnabled(),
             reduce_motion: getActiveValue(
                 "#reduce-motion-row .multi-btn.active",
                 base.general.reduce_motion || "none",
@@ -1056,6 +1067,9 @@ export async function initSettingsPersistence() {
     );
     initSimpleToggle("tray-trigger", "tray-toggle", async (active) => {
         await invoke("set_minimize_to_tray", { enabled: active });
+    });
+    initSimpleToggle("run-progress-trigger", "run-progress-toggle", (active) => {
+        setRunProgressEnabled(active);
     });
     initSimpleToggle(
         "updates-auto-check-trigger",

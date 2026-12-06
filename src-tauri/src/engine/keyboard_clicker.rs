@@ -414,6 +414,9 @@ pub async fn keyboard_clicker_task(state: Arc<AppState>, app: AppHandle) {
             if state.is_main_focused.load(Ordering::SeqCst)
                 && !state.is_cps_test_focused.load(Ordering::SeqCst)
             {
+                if click_count == 0 {
+                    start_time = std::time::Instant::now();
+                }
                 tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
                 continue;
             }
@@ -453,17 +456,18 @@ pub async fn keyboard_clicker_task(state: Arc<AppState>, app: AppHandle) {
                             start_time = std::time::Instant::now();
                             continue;
                         }
-                        if last_progress_emit.elapsed().as_millis() >= 250 {
+                        if last_progress_emit.elapsed().as_millis() >= 200 {
                             last_progress_emit = std::time::Instant::now();
                             let remaining = (repeat_count as u64).saturating_sub(elapsed);
-                            let _ = app.emit(
+                            crate::engine::state::emit_run_progress(
+                                &app,
                                 "keyboard-progress",
-                                serde_json::json!({
-                                    "unit": "seconds",
-                                    "current": elapsed,
-                                    "total": repeat_count,
-                                    "remaining_secs": remaining
-                                }),
+                                "seconds",
+                                elapsed,
+                                repeat_count as u64,
+                                Some(remaining),
+                                click_count,
+                                start_time.elapsed(),
                             );
                         }
                     }
@@ -521,18 +525,19 @@ pub async fn keyboard_clicker_task(state: Arc<AppState>, app: AppHandle) {
                 perform_keyboard_press(&mut enigo, &state).await;
             }
 
+            click_count = click_count.saturating_add(1);
+
             if repeat_mode == RepeatMode::Finite {
                 let repeat_unit = *state.kb_repeat_unit.lock().await;
                 if repeat_unit == RepeatUnit::Times {
-                    click_count += 1;
                     let repeat_count = state.kb_repeat_count.load(Ordering::SeqCst);
                     if last_progress_emit.elapsed().as_millis() >= 100
                         || click_count >= repeat_count
                     {
                         last_progress_emit = std::time::Instant::now();
+                        let elapsed = start_time.elapsed();
                         let remaining_secs = if click_count > 0 && repeat_count > click_count {
-                            let secs_per_click =
-                                start_time.elapsed().as_secs_f64() / click_count as f64;
+                            let secs_per_click = elapsed.as_secs_f64() / click_count as f64;
                             Some(
                                 (secs_per_click * (repeat_count - click_count) as f64).ceil()
                                     as u64,
@@ -540,17 +545,31 @@ pub async fn keyboard_clicker_task(state: Arc<AppState>, app: AppHandle) {
                         } else {
                             Some(0)
                         };
-                        let _ = app.emit(
+                        crate::engine::state::emit_run_progress(
+                            &app,
                             "keyboard-progress",
-                            serde_json::json!({
-                                "unit": "times",
-                                "current": click_count,
-                                "total": repeat_count,
-                                "remaining_secs": remaining_secs
-                            }),
+                            "times",
+                            click_count as u64,
+                            repeat_count as u64,
+                            remaining_secs,
+                            click_count,
+                            elapsed,
                         );
                     }
                 }
+            } else if last_progress_emit.elapsed().as_millis() >= 200 || click_count == 1 {
+                last_progress_emit = std::time::Instant::now();
+                let elapsed = start_time.elapsed();
+                crate::engine::state::emit_run_progress(
+                    &app,
+                    "keyboard-progress",
+                    "infinite",
+                    click_count as u64,
+                    0,
+                    None,
+                    click_count,
+                    elapsed,
+                );
             }
 
             let remaining_wait_us = (final_interval_us as u64)

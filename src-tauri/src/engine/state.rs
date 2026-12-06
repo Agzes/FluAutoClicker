@@ -403,3 +403,51 @@ impl Default for AppState {
         }
     }
 }
+
+pub fn compute_actual_cps(clicks: u32, elapsed: std::time::Duration) -> f64 {
+    let secs = elapsed.as_secs_f64();
+    if secs <= 0.05 || clicks == 0 {
+        return 0.0;
+    }
+    ((clicks as f64 / secs) * 10.0).round() / 10.0
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn emit_run_progress(
+    app: &tauri::AppHandle,
+    event_name: &str,
+    unit: &str,
+    current: u64,
+    total: u64,
+    remaining_secs: Option<u64>,
+    clicks: u32,
+    elapsed: std::time::Duration,
+) {
+    use tauri::Emitter;
+    let _ = app.emit(
+        event_name,
+        serde_json::json!({
+            "unit": unit,
+            "current": current,
+            "total": total,
+            "remaining_secs": remaining_secs,
+            "clicks": clicks,
+            "elapsed_ms": elapsed.as_millis() as u64,
+            "actual_cps": compute_actual_cps(clicks, elapsed),
+        }),
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn compute_actual_cps_rounds_to_one_decimal() {
+        assert_eq!(compute_actual_cps(0, Duration::from_secs(1)), 0.0);
+        assert_eq!(compute_actual_cps(10, Duration::from_millis(10)), 0.0);
+        assert_eq!(compute_actual_cps(15, Duration::from_secs(1)), 15.0);
+        assert_eq!(compute_actual_cps(25, Duration::from_millis(2000)), 12.5);
+    }
+}
