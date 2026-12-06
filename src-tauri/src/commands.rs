@@ -621,6 +621,16 @@ pub async fn delete_profile_cmd(
     Ok(updated)
 }
 
+fn is_macro_playing(state: &AppState) -> bool {
+    !state.macro_engine.cancel_playback.load(Ordering::SeqCst)
+        && state
+            .macro_engine
+            .player_state
+            .try_lock()
+            .map(|guard| *guard == MacroPlayerState::Playing)
+            .unwrap_or(false)
+}
+
 #[tauri::command]
 pub fn toggle_clicker(
     state: State<'_, Arc<AppState>>,
@@ -629,6 +639,10 @@ pub fn toggle_clicker(
 ) -> bool {
     let current_running = state.is_running.load(Ordering::SeqCst);
     let new_state = !current_running;
+    if new_state && (state.kb_is_running.load(Ordering::SeqCst) || is_macro_playing(state.inner()))
+    {
+        return false;
+    }
 
     state.is_running.store(new_state, Ordering::SeqCst);
     if new_state {
@@ -1345,6 +1359,9 @@ chmod 660 /dev/uinput 2>/dev/null || true
 pub fn toggle_keyboard_clicker(state: State<'_, Arc<AppState>>, app: AppHandle) -> bool {
     let current_running = state.kb_is_running.load(Ordering::SeqCst);
     let new_state = !current_running;
+    if new_state && (state.is_running.load(Ordering::SeqCst) || is_macro_playing(state.inner())) {
+        return false;
+    }
 
     state.kb_is_running.store(new_state, Ordering::SeqCst);
     let _ = app.emit(
@@ -3071,6 +3088,9 @@ pub async fn play_macro_actions(
     app: AppHandle,
     action_ids: Vec<u64>,
 ) -> Result<(), String> {
+    if state.is_running.load(Ordering::SeqCst) || state.kb_is_running.load(Ordering::SeqCst) {
+        return Err("Another mode is already running.".to_string());
+    }
     if action_ids.is_empty() {
         return Err("Select at least one macro action.".to_string());
     }

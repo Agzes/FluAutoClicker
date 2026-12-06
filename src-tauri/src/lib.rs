@@ -803,6 +803,8 @@ pub fn run() {
 
     let log_dir = crate::engine::config_store::app_config_root().join("logs");
 
+    install_panic_hook(Arc::clone(&state));
+
     tauri::Builder::default()
         .plugin(
             tauri_plugin_log::Builder::new()
@@ -1093,10 +1095,85 @@ pub fn run() {
         })
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
-        .run(|_app_handle, event| {
-            if let tauri::RunEvent::Exit = event {
+        .run(|app_handle, event| match event {
+            tauri::RunEvent::ExitRequested { .. } => {
+                if let Some(state) = app_handle.try_state::<Arc<AppState>>() {
+                    stop_all_engines_on_exit(&state);
+                }
+            }
+            tauri::RunEvent::Exit => {
+                if let Some(state) = app_handle.try_state::<Arc<AppState>>() {
+                    stop_all_engines_on_exit(&state);
+                }
                 #[cfg(target_os = "linux")]
                 crate::engine::hyprland::clear_binds();
+                info!("FluAutoClicker shutdown complete");
             }
+            _ => {}
         });
+}
+
+fn install_panic_hook(state: Arc<AppState>) {
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        stop_all_engines_on_exit(&state);
+        let location = info
+            .location()
+            .map(|loc| format!("{}:{}:{}", loc.file(), loc.line(), loc.column()))
+            .unwrap_or_else(|| "unknown".to_string());
+        let payload = if let Some(s) = info.payload().downcast_ref::<&str>() {
+            *s
+        } else if let Some(s) = info.payload().downcast_ref::<String>() {
+            s.as_str()
+        } else {
+            "unknown panic"
+        };
+        error!("FluAutoClicker panic at {location}: {payload}");
+        default_hook(info);
+    }));
+}
+
+fn stop_all_engines_on_exit(state: &AppState) {
+    state.is_quitting.store(true, Ordering::SeqCst);
+    state.is_running.store(false, Ordering::SeqCst);
+    state.kb_is_running.store(false, Ordering::SeqCst);
+    state.is_jiggler_active.store(false, Ordering::SeqCst);
+    state
+        .macro_engine
+        .cancel_playback
+        .store(true, Ordering::SeqCst);
+    state
+        .macro_engine
+        .recording_active
+        .store(false, Ordering::SeqCst);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stop_all_engines_on_exit_resets_running_flags() {
+        let state = AppState::default();
+        state.is_running.store(true, Ordering::SeqCst);
+        state.kb_is_running.store(true, Ordering::SeqCst);
+        state.is_jiggler_active.store(true, Ordering::SeqCst);
+        state
+            .macro_engine
+            .cancel_playback
+            .store(false, Ordering::SeqCst);
+        state
+            .macro_engine
+            .recording_active
+            .store(true, Ordering::SeqCst);
+
+        stop_all_engines_on_exit(&state);
+
+        assert!(state.is_quitting.load(Ordering::SeqCst));
+        assert!(!state.is_running.load(Ordering::SeqCst));
+        assert!(!state.kb_is_running.load(Ordering::SeqCst));
+        assert!(!state.is_jiggler_active.load(Ordering::SeqCst));
+        assert!(state.macro_engine.cancel_playback.load(Ordering::SeqCst));
+        assert!(!state.macro_engine.recording_active.load(Ordering::SeqCst));
+    }
 }

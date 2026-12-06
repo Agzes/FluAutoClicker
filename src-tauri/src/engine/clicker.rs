@@ -99,7 +99,7 @@ async fn perform_click(device: &mut evdev::uinput::VirtualDevice, state: &AppSta
                 InputEvent::new(EventType::SYNCHRONIZATION.0, 0, 0),
             ]);
 
-            tokio::time::sleep(tokio::time::Duration::from_millis(duration_ms as u64)).await;
+            wait_interval((duration_ms as u64).saturating_mul(1000), &state.is_running).await;
 
             let _ = device.emit(&[
                 InputEvent::new(EventType::KEY.0, key.0, 0),
@@ -139,7 +139,7 @@ async fn perform_click(enigo: &mut Enigo, state: &AppState) {
 
             let _ = enigo.button(enigo_btn, Direction::Press);
 
-            tokio::time::sleep(tokio::time::Duration::from_millis(duration_ms as u64)).await;
+            wait_interval((duration_ms as u64).saturating_mul(1000), &state.is_running).await;
 
             let _ = enigo.button(enigo_btn, Direction::Release);
         }

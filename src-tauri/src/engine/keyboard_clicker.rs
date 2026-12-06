@@ -336,7 +336,11 @@ async fn perform_keyboard_press(device: &mut evdev::uinput::VirtualDevice, state
                 ]);
             }
 
-            tokio::time::sleep(tokio::time::Duration::from_millis(duration_ms as u64)).await;
+            wait_interval(
+                (duration_ms as u64).saturating_mul(1000),
+                &state.kb_is_running,
+            )
+            .await;
 
             if let Some(key) = key {
                 let _ = device.emit(&[
@@ -600,7 +604,11 @@ async fn perform_keyboard_press(enigo: &mut Enigo, state: &AppState) {
                 enigo_press_key(enigo, &key_str, key, Direction::Press);
             }
 
-            tokio::time::sleep(tokio::time::Duration::from_millis(duration_ms as u64)).await;
+            wait_interval(
+                (duration_ms as u64).saturating_mul(1000),
+                &state.kb_is_running,
+            )
+            .await;
 
             if let Some(key) = key {
                 enigo_press_key(enigo, &key_str, key, Direction::Release);
