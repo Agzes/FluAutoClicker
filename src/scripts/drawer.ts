@@ -3,7 +3,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { markAllNotificationsRead, notify } from "./notifications";
 import { initJigglerPreview } from "./jiggler-preview";
 import { ensureUinputPermissionsForFeature } from "./uinput-permissions";
-import { updateSliderFill } from "./utils";
+import { createSlideIndicator, updateIndicator, updateSliderFill } from "./utils";
 import { t } from "./i18n";
 import { persistCurrentSettings } from "./settings-persistence";
 import { LICENSE_CATEGORIES } from "../data/licenses";
@@ -158,13 +158,11 @@ export function closeDrawer() {
 }
 
 function refreshDrawerUi(section?: HTMLElement | null) {
-    const rows = document.querySelectorAll(".multi-button-row");
+    const rows = document.querySelectorAll(".toggle-row, .multi-button-row");
     rows.forEach((row) => {
-        const indicator = row.querySelector(".slide-indicator") as HTMLElement;
-        const activeBtn = row.querySelector(".multi-btn.active") as HTMLElement;
-        if (indicator && activeBtn) {
-            indicator.style.width = `${activeBtn.offsetWidth}px`;
-            indicator.style.left = `${activeBtn.offsetLeft}px`;
+        const activeBtn = row.querySelector(".toggle-option.active, .multi-btn.active") as HTMLElement | null;
+        if (activeBtn) {
+            createSlideIndicator(row, activeBtn, true);
         }
     });
 
@@ -434,26 +432,22 @@ export function initJiggler() {
             )?.dataset.pattern;
             ozoneHelp?.classList.toggle("visible", activePattern === "ozn");
         };
-        const positionIndicator = () => {
-            const indicator = patternRow.querySelector(
-                ".slide-indicator",
-            ) as HTMLElement | null;
+        const positionIndicator = (noTransition = false) => {
             const activeBtn = patternRow.querySelector(
                 ".multi-btn.active",
             ) as HTMLElement | null;
-            if (indicator && activeBtn) {
-                indicator.style.width = `${activeBtn.offsetWidth}px`;
-                indicator.style.left = `${activeBtn.offsetLeft}px`;
+            if (activeBtn) {
+                createSlideIndicator(patternRow, activeBtn, noTransition);
             }
         };
         syncOzoneHelp();
-        positionIndicator();
+        positionIndicator(true);
         buttons.forEach((btn) => {
             btn.addEventListener("click", async () => {
                 buttons.forEach((b) => b.classList.remove("active"));
                 btn.classList.add("active");
                 syncOzoneHelp();
-                positionIndicator();
+                updateIndicator(patternRow, btn);
 
                 const pattern = (btn as HTMLElement).dataset.pattern;
                 if (pattern) {

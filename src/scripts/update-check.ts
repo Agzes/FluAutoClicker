@@ -3,6 +3,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { openDrawer } from "./drawer";
 import { emitSettingsChanged, persistCurrentSettings } from "./settings-persistence";
 import { t, getLanguage } from "./i18n";
+import { updateIndicator } from "./utils";
 
 type UpdateChannel = "latest" | "nightly";
 
@@ -879,11 +880,8 @@ function bindActions() {
             }
             channelButtons.forEach((entry) => entry.classList.remove("active"));
             button.classList.add("active");
-            const indicator =
-                channelRow?.querySelector<HTMLElement>(".slide-indicator");
-            if (indicator && button.offsetWidth > 0) {
-                indicator.style.width = `${button.offsetWidth}px`;
-                indicator.style.left = `${button.offsetLeft}px`;
+            if (channelRow) {
+                updateIndicator(channelRow, button);
             }
             localStorage.setItem(UPDATE_CHANNEL_STORAGE_KEY, nextChannel);
             setChannelPill();

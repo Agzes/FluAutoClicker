@@ -7,7 +7,7 @@ import {
 } from "./platform-capabilities";
 import { setSelectedMode } from "./ui";
 import type { AppMode } from "./ui";
-import { updateSliderFill } from "./utils";
+import { updateIndicator, updateSliderFill } from "./utils";
 import { t } from "./i18n";
 import {
     ALWAYS_ON_TOP_CHANGED_EVENT,
@@ -249,12 +249,10 @@ function setActiveButton(groupId: string, value: string) {
             ?.classList.toggle("visible", value === "ozn");
     }
 
-    if (group.classList.contains("multi-button-row")) {
-        const indicator = group.querySelector<HTMLElement>(".slide-indicator");
-        const active = group.querySelector<HTMLElement>(".multi-btn.active");
-        if (indicator && active && active.offsetWidth > 0) {
-            indicator.style.width = `${active.offsetWidth}px`;
-            indicator.style.left = `${active.offsetLeft}px`;
+    if (group.classList.contains("multi-button-row") || group.classList.contains("toggle-row")) {
+        const active = group.querySelector<HTMLElement>(".multi-btn.active, .toggle-option.active");
+        if (active) {
+            updateIndicator(group, active, undefined, true);
         }
     }
 }
@@ -1087,13 +1085,7 @@ export async function initSettingsPersistence() {
                 buttons.forEach((b) => b.classList.remove("active"));
                 btn.classList.add("active");
 
-                const indicator = reduceMotionRow.querySelector(
-                    ".slide-indicator",
-                ) as HTMLElement;
-                if (indicator) {
-                    indicator.style.width = `${(btn as HTMLElement).offsetWidth}px`;
-                    indicator.style.left = `${(btn as HTMLElement).offsetLeft}px`;
-                }
+                updateIndicator(reduceMotionRow, btn);
 
                 const val = (btn as HTMLElement).dataset.value || "none";
                 applyReduceMotionClasses(val);

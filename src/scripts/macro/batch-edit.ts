@@ -533,9 +533,9 @@ function replaceTemplate(type: BatchActionType): string {
 }
 
 function refreshIndicators(root: HTMLElement) {
-    root.querySelectorAll<HTMLElement>(".toggle-row").forEach((row) => {
+    root.querySelectorAll<HTMLElement>(".toggle-row, .multi-button-row").forEach((row) => {
         const activeButton = row.querySelector<HTMLElement>(
-            ".toggle-option.active",
+            ".toggle-option.active, .multi-btn.active",
         );
         if (activeButton) {
             createSlideIndicator(row, activeButton, true);

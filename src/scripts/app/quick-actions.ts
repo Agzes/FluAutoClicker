@@ -1,7 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { save } from "@tauri-apps/plugin-dialog";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { t } from "../i18n";
 import { notify } from "../notifications";
 import { applyPersistedConfig, persistCurrentSettings, type AppConfigFile } from "../settings-persistence";
@@ -174,11 +173,5 @@ export function initDrawerLaunchers() {
         event.stopPropagation();
         const { openDrawer } = await import("../drawer");
         openDrawer("section-jiggler", t("jiggler.drawer_title", "Mouse Jiggler"), "&#57987;");
-    });
-
-    document.getElementById("donate-btn")?.addEventListener("click", () => {
-        void openUrl("https://agzes.github.io/donate").catch((error) => {
-            notify(error instanceof Error ? error.message : t("error.could_not_open_donate", "Could not open Donate"), "error", 3200);
-        });
     });
 }

@@ -20,7 +20,7 @@ function updateAllIndicators() {
     document.querySelectorAll(".toggle-row, .multi-button-row").forEach((row) => {
         const activeButton = row.querySelector<HTMLElement>(".toggle-option.active, .multi-btn.active");
         if (activeButton) {
-            updateIndicator(row, activeButton);
+            updateIndicator(row, activeButton, undefined, true);
         }
     });
 }
@@ -90,6 +90,9 @@ function initSlidableRows() {
 
 export function initTabAndToggleUi() {
     window.addEventListener("resize", updateAllIndicators);
+    window.addEventListener("flu-mode-tabs-layout", updateAllIndicators);
+    window.addEventListener("settings-applied", updateAllIndicators);
+    document.fonts?.ready.then(updateAllIndicators);
 
     requestAnimationFrame(() => {
         initTabs(updateIndicator, createSlideIndicator);

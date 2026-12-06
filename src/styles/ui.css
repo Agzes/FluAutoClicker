@@ -820,6 +820,50 @@
     color: #000;
 }
 
+.position-toggle-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+}
+
+.jiggler-icon-btn {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: var(--control-bg);
+    color: var(--text-dim);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    transition:
+        background var(--transition),
+        color var(--transition),
+        box-shadow var(--transition);
+}
+
+.jiggler-icon-btn .icon {
+    font-size: 14px;
+    line-height: 1;
+}
+
+.jiggler-icon-btn:hover {
+    background: var(--control-dark);
+    color: var(--text);
+}
+
+.jiggler-icon-btn.active {
+    background: var(--accent);
+    color: #000;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        0 0 10px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
 .main-action-btn {
     flex: 1;
     background: var(--action-bg);

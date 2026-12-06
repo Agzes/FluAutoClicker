@@ -1,37 +1,92 @@
 import { safeInvoke } from "./invoke";
 import { t } from "./i18n";
 
-export function createSlideIndicator(container: Element, activeBtn: Element, noTransition = false) {
-    let indicator = container.querySelector('.slide-indicator') as HTMLElement;
-    if (!indicator) {
-        indicator = document.createElement('div');
-        indicator.classList.add('slide-indicator');
-        if (noTransition) indicator.classList.add('no-transition');
-        container.insertBefore(indicator, container.firstChild);
-    }
-    updateIndicator(container, activeBtn, indicator);
-    
-    if (noTransition) {
-        
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                indicator.classList.remove('no-transition');
-            });
+let slideResizeObserver: ResizeObserver | null = null;
+const observedSlideContainers = new WeakSet<Element>();
+
+function getSlideResizeObserver(): ResizeObserver | null {
+    if (typeof ResizeObserver === "undefined") return null;
+    if (!slideResizeObserver) {
+        slideResizeObserver = new ResizeObserver((entries) => {
+            for (const entry of entries) {
+                const container = entry.target;
+                const activeBtn = container.querySelector<HTMLElement>(
+                    ":scope > .tab.active, :scope > .toggle-option.active, :scope > .multi-btn.active",
+                );
+                if (activeBtn && activeBtn.offsetWidth > 0) {
+                    updateIndicator(container, activeBtn, undefined, true);
+                }
+            }
         });
     }
+    return slideResizeObserver;
+}
+
+export function observeSlideContainer(container: Element) {
+    if (observedSlideContainers.has(container)) return;
+    const observer = getSlideResizeObserver();
+    if (!observer) return;
+    observedSlideContainers.add(container);
+    observer.observe(container);
+}
+
+export function createSlideIndicator(container: Element, activeBtn: Element, noTransition = false) {
+    observeSlideContainer(container);
+    let indicator = container.querySelector<HTMLElement>(":scope > .slide-indicator");
+    if (!indicator) {
+        indicator = document.createElement("div");
+        indicator.classList.add("slide-indicator");
+        container.insertBefore(indicator, container.firstChild);
+    }
+    updateIndicator(container, activeBtn, indicator, noTransition);
     return indicator;
 }
 
-export function updateIndicator(container: Element, activeBtn: Element, indicator?: HTMLElement) {
-    if (!indicator) indicator = container.querySelector('.slide-indicator') as HTMLElement;
-    if (!indicator || !activeBtn) return;
+export function updateIndicator(
+    container: Element,
+    activeBtn: Element,
+    indicator?: HTMLElement,
+    noTransition = false,
+) {
+    observeSlideContainer(container);
+    if (!activeBtn) return;
 
-    
-    const left = (activeBtn as HTMLElement).offsetLeft;
-    const width = (activeBtn as HTMLElement).offsetWidth;
+    if (!indicator) {
+        indicator = container.querySelector<HTMLElement>(":scope > .slide-indicator") ?? undefined;
+    }
+    if (!indicator) {
+        indicator = document.createElement("div");
+        indicator.classList.add("slide-indicator");
+        container.insertBefore(indicator, container.firstChild);
+        noTransition = true;
+    }
 
-    indicator.style.left = `${left}px`;
-    indicator.style.width = `${width}px`;
+    const btn = activeBtn as HTMLElement;
+    const width = btn.offsetWidth;
+    if (width <= 0) return;
+
+    const left = btn.offsetLeft;
+    const nextLeft = `${left}px`;
+    const nextWidth = `${width}px`;
+
+    const currentWidth = indicator.style.width;
+    if (!currentWidth || currentWidth === "0px" || currentWidth.endsWith("%")) {
+        noTransition = true;
+    }
+
+    if (indicator.style.left === nextLeft && indicator.style.width === nextWidth) {
+        return;
+    }
+
+    if (noTransition) {
+        indicator.classList.add("no-transition");
+    }
+    indicator.style.left = nextLeft;
+    indicator.style.width = nextWidth;
+    if (noTransition) {
+        void indicator.offsetWidth;
+        indicator.classList.remove("no-transition");
+    }
 }
 
 export function updateSliderFill(slider: HTMLInputElement) {

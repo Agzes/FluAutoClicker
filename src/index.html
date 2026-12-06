@@ -407,24 +407,36 @@
                     </div>
 
                     <div class="section-row" id="mouse-position-card">
-                        <div
-                            class="toggle-row"
-                            id="position-toggle"
-                            style="margin: 0"
-                        >
-                            <button
-                                class="toggle-option active"
-                                data-value="current"
-                                data-i18n="current_position"
+                        <div class="position-toggle-bar">
+                            <div
+                                class="toggle-row"
+                                id="position-toggle"
+                                style="margin: 0; flex: 1; min-width: 0"
                             >
-                                Current position
-                            </button>
+                                <button
+                                    class="toggle-option active"
+                                    data-value="current"
+                                    data-i18n="current_position"
+                                >
+                                    Current position
+                                </button>
+                                <button
+                                    class="toggle-option"
+                                    data-value="custom"
+                                    data-i18n="choose_place"
+                                >
+                                    Choose a place
+                                </button>
+                            </div>
                             <button
-                                class="toggle-option"
-                                data-value="custom"
-                                data-i18n="choose_place"
+                                class="jiggler-icon-btn"
+                                id="jiggler-btn"
+                                type="button"
+                                title="Mouse Jiggler"
+                                aria-label="Mouse Jiggler"
+                                data-i18n-title="jiggler.title"
                             >
-                                Choose a place
+                                <span class="icon">&#57987;</span>
                             </button>
                         </div>
 
@@ -1167,23 +1179,6 @@
                 </section>
             </div>
         </main>
-
-        <div
-            id="mouse-feature-bar"
-            class="section-row feature-buttons-wrapper"
-            style="margin: 0 5px 8px; display: flex"
-        >
-            <div class="feature-buttons-row">
-                <button class="feature-btn" id="jiggler-btn">
-                    <span class="icon">&#57987;</span>
-                    <span data-i18n="jiggler.title">Mouse Jiggler</span>
-                </button>
-                <button class="feature-btn" id="donate-btn" type="button">
-                    <span class="icon">&#57586;</span>
-                    <span data-i18n="donate">Donate</span>
-                </button>
-            </div>
-        </div>
 
         <footer class="main-footer">
             <div

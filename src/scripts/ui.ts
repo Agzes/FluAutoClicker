@@ -62,11 +62,6 @@ export function setSelectedMode(mode: AppMode) {
         updateIndicator(tabContainer, targetTab);
     }
 
-    const featureBar = document.getElementById("mouse-feature-bar");
-    if (featureBar) {
-        featureBar.style.display = mode === "mouse" ? "flex" : "none";
-    }
-
     const content = document.getElementById("content");
     if (content) {
         content.classList.toggle("macro-content-active", mode === "macro");
@@ -438,7 +433,7 @@ export function initTabs(
                 tabContainer.classList.contains("compact") !== shouldCompact;
             tabContainer.classList.toggle("compact", shouldCompact);
 
-            if (changed) {
+            if (changed || remeasure) {
                 const activeTab = tabContainer.querySelector(".tab.active");
                 if (activeTab) {
                     createSlideIndicatorFn(tabContainer, activeTab, true);
@@ -449,7 +444,6 @@ export function initTabs(
         updateModeTabsCompact(true);
 
         const header = tabContainer.closest("header");
-        let indicatorResetTimer: ReturnType<typeof setTimeout> | null = null;
         if (typeof ResizeObserver !== "undefined") {
             if (header) {
                 const headerObserver = new ResizeObserver(() => {
@@ -460,22 +454,25 @@ export function initTabs(
 
             const tabObserver = new ResizeObserver(() => {
                 const activeTab = tabContainer.querySelector(".tab.active");
-                const indicator =
-                    tabContainer.querySelector<HTMLElement>(".slide-indicator");
-                if (!activeTab || !indicator) return;
-
-                indicator.classList.add("no-transition");
-                updateIndicatorFn(tabContainer, activeTab);
-                if (indicatorResetTimer) {
-                    clearTimeout(indicatorResetTimer);
-                }
-                indicatorResetTimer = setTimeout(() => {
-                    indicator.classList.remove("no-transition");
-                    indicatorResetTimer = null;
-                }, 60);
+                if (!activeTab) return;
+                updateIndicatorFn(tabContainer, activeTab, undefined, true);
             });
             tabs.forEach((tab) => tabObserver.observe(tab));
         }
+
+        tabContainer.addEventListener("transitionend", (event: TransitionEvent) => {
+            if (
+                event.propertyName === "width" ||
+                event.propertyName === "padding-left" ||
+                event.propertyName === "padding-right" ||
+                event.propertyName === "gap"
+            ) {
+                const activeTab = tabContainer.querySelector(".tab.active");
+                if (activeTab) {
+                    updateIndicatorFn(tabContainer, activeTab, undefined, true);
+                }
+            }
+        });
 
         window.addEventListener("flu-mode-tabs-layout", () => {
             updateModeTabsCompact(true);
@@ -555,7 +552,7 @@ export function initTabs(
                             .forEach((row) => {
                                 const activeBtn = row.querySelector(".active");
                                 if (activeBtn) {
-                                    updateIndicatorFn(row, activeBtn);
+                                    updateIndicatorFn(row, activeBtn, undefined, true);
                                 }
                             });
                     });

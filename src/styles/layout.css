@@ -314,19 +314,19 @@ header {
 }
 
 .main-footer:has(#run-progress-bar.visible) {
-	height: 92px;
+	height: 100px;
 }
 
 .main-footer:has(#toast-container .toast-item):has(#run-progress-bar.visible) {
-	height: 130px;
+	height: 138px;
 }
 
 .main-footer:has(#selection-bar.visible):has(#run-progress-bar.visible) {
-	height: 130px;
+	height: 138px;
 }
 
 .main-footer:has(#toast-container .toast-item):has(#selection-bar.visible):has(#run-progress-bar.visible) {
-	height: 168px;
+	height: 176px;
 }
 
 .main-footer:has(#announcement-banner.visible) {
@@ -338,7 +338,7 @@ header {
 }
 
 .main-footer:has(#announcement-banner.visible):has(#run-progress-bar.visible) {
-	height: 134px;
+	height: 142px;
 }
 
 .main-footer:has(#announcement-banner.visible):has(#selection-bar.visible) {
@@ -500,50 +500,62 @@ header {
 }
 
 .run-progress-bar {
+	position: relative;
 	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	gap: 4px;
+	align-items: center;
 	height: 0;
-	padding: 0 10px;
+	margin: 0 6px;
+	padding: 0;
+	border-radius: var(--radius);
+	background: var(--control-bg);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 	overflow: hidden;
 	opacity: 0;
 	pointer-events: none;
 	flex-shrink: 0;
 	transition:
 		height 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-		padding-top 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+		margin-top 0.2s cubic-bezier(0.16, 1, 0.3, 1),
 		opacity 0.16s ease;
 }
 
 .run-progress-bar.visible {
-	height: 28px;
-	padding-top: 4px;
+	height: 30px;
+	margin-top: 6px;
 	opacity: 1;
 }
 
 .run-progress-track {
+	position: absolute;
+	inset: 0;
+	padding: 2px;
 	width: 100%;
-	height: 3px;
-	border-radius: 999px;
-	background: rgba(255, 255, 255, 0.07);
+	height: 100%;
+	background: transparent;
+	pointer-events: none;
+	z-index: 0;
 	overflow: hidden;
 }
 
 .run-progress-fill {
 	height: 100%;
 	width: 0%;
-	border-radius: 999px;
-	background: var(--accent);
+	border-radius: calc(var(--radius) - 2px);
+	background: color-mix(in srgb, var(--accent) 18%, transparent);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 	transition: width 0.12s linear;
 }
 
 .run-progress-row {
+	position: relative;
+	z-index: 1;
+	width: 100%;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	font-size: 10.5px;
+	padding: 0 10px;
+	font-size: 11px;
 	line-height: 1.2;
 }
 

@@ -65,7 +65,7 @@ function getFocusable(dialog: HTMLElement) {
 function inertBackground() {
     document
         .querySelectorAll<HTMLElement>(
-            "header, main#app, #mouse-feature-bar, footer, #drawer-shell",
+            "header, main#app, footer, #drawer-shell",
         )
         .forEach((element) => {
             if (!inertedElements.has(element)) {
