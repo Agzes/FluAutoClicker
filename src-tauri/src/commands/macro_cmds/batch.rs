@@ -9,7 +9,6 @@ use super::super::{
     MIN_MACRO_ACTION_DURATION_MS,
 };
 use super::actions::sanitize_macro_action_config;
-use crate::engine::macro_engine::storage;
 use crate::engine::macro_engine::types::{
     MacroAction, MacroActionConfig, MacroKeyboardAction, MacroMouseAction, MacroMouseButton,
     MacroMoveStyle,
@@ -1142,12 +1141,7 @@ pub async fn batch_edit_macro_actions(
     drop(actions);
 
     if should_persist {
-        let actions_clone = state.macro_engine.actions.lock().await.clone();
-        let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
-        let recording_options = state.macro_engine.recording_options.lock().await.clone();
-        tokio::spawn(async move {
-            let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
-        });
+        super::spawn_persist_macro(&state.macro_engine).await;
     }
 
     Ok(serde_json::json!({

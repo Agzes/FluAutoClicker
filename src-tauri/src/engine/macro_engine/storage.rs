@@ -1,6 +1,15 @@
 use serde_json;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::fs;
+use tokio::sync::Mutex;
+
+static MACRO_SAVE_LOCK: Mutex<()> = Mutex::const_new(());
+static MACRO_SAVE_GENERATION: AtomicU64 = AtomicU64::new(0);
+
+pub fn next_save_generation() -> u64 {
+    MACRO_SAVE_GENERATION.fetch_add(1, Ordering::SeqCst) + 1
+}
 
 use super::state::MacroFile;
 use super::types::{MacroAction, MacroRecordingOptions, MacroRepeatMode};
@@ -14,6 +23,28 @@ fn get_macro_file_path() -> PathBuf {
 }
 
 pub async fn save_macro(
+    actions: &[MacroAction],
+    repeat_mode: &MacroRepeatMode,
+    recording_options: &MacroRecordingOptions,
+) -> Result<(), String> {
+    let _guard = MACRO_SAVE_LOCK.lock().await;
+    save_macro_inner(actions, repeat_mode, recording_options).await
+}
+
+pub async fn save_macro_if_latest(
+    generation: u64,
+    actions: &[MacroAction],
+    repeat_mode: &MacroRepeatMode,
+    recording_options: &MacroRecordingOptions,
+) -> Result<(), String> {
+    let _guard = MACRO_SAVE_LOCK.lock().await;
+    if generation < MACRO_SAVE_GENERATION.load(Ordering::SeqCst) {
+        return Ok(());
+    }
+    save_macro_inner(actions, repeat_mode, recording_options).await
+}
+
+async fn save_macro_inner(
     actions: &[MacroAction],
     repeat_mode: &MacroRepeatMode,
     recording_options: &MacroRecordingOptions,

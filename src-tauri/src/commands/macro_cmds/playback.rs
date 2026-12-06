@@ -7,7 +7,6 @@ use super::super::{clamp_u32, clamp_u64};
 use crate::engine::config_store::{
     MAX_MACRO_REPEAT_DURATION_MS, MAX_REPEAT_COUNT, MIN_MACRO_REPEAT_DURATION_MS, MIN_REPEAT_COUNT,
 };
-use crate::engine::macro_engine::storage;
 use crate::engine::macro_engine::types::{MacroAction, MacroPlayerState, MacroRepeatMode};
 use crate::engine::state::AppState;
 
@@ -82,12 +81,7 @@ pub async fn set_macro_repeat_mode(
 
     *state.macro_engine.repeat_mode.lock().await = repeat_mode;
 
-    let actions_clone = state.macro_engine.actions.lock().await.clone();
-    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
-    let recording_options = state.macro_engine.recording_options.lock().await.clone();
-    tokio::spawn(async move {
-        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
-    });
+    super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(())
 }
@@ -107,12 +101,7 @@ pub async fn set_macro_repeat_count(
 
     drop(repeat_mode);
 
-    let actions_clone = state.macro_engine.actions.lock().await.clone();
-    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
-    let recording_options = state.macro_engine.recording_options.lock().await.clone();
-    tokio::spawn(async move {
-        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
-    });
+    super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(())
 }
@@ -136,12 +125,7 @@ pub async fn set_macro_repeat_duration(
 
     drop(repeat_mode);
 
-    let actions_clone = state.macro_engine.actions.lock().await.clone();
-    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
-    let recording_options = state.macro_engine.recording_options.lock().await.clone();
-    tokio::spawn(async move {
-        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
-    });
+    super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(())
 }

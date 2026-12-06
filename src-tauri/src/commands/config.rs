@@ -321,6 +321,11 @@ pub async fn save_profile_cmd(
     config: crate::engine::config_store::AppConfigFile,
 ) -> Result<crate::engine::config_store::AppConfigFile, String> {
     let normalized_name = crate::validate_profile_name(&name)?;
+    crate::engine::config_store::ensure_no_profile_collision(
+        &normalized_name,
+        Some(&normalized_name),
+    )
+    .await?;
     let mut next_config = config;
     next_config.active_profile = normalized_name.clone();
     crate::engine::config_store::save_profile(&normalized_name, &next_config, icon.as_deref())
@@ -468,6 +473,7 @@ pub async fn rename_profile_cmd(
     if !profiles.iter().any(|name| name == &old_name) {
         return Err(format!("Profile `{old_name}` does not exist."));
     }
+    crate::engine::config_store::ensure_no_profile_collision(&new_name, Some(&old_name)).await?;
     if profiles.iter().any(|name| name == &new_name) {
         return Err(format!("Profile `{new_name}` already exists."));
     }

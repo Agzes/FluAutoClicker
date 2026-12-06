@@ -91,12 +91,7 @@ pub async fn add_macro_action(
 
     drop(actions);
 
-    let actions_clone = state.macro_engine.actions.lock().await.clone();
-    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
-    let recording_options = state.macro_engine.recording_options.lock().await.clone();
-    tokio::spawn(async move {
-        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
-    });
+    super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(())
 }
@@ -119,12 +114,7 @@ pub async fn update_macro_action(
     }
     drop(actions);
 
-    let actions_clone = state.macro_engine.actions.lock().await.clone();
-    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
-    let recording_options = state.macro_engine.recording_options.lock().await.clone();
-    tokio::spawn(async move {
-        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
-    });
+    super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(())
 }
@@ -138,12 +128,7 @@ pub async fn remove_macro_action(
     actions.retain(|a| a.id != action_id);
     drop(actions);
 
-    let actions_clone = state.macro_engine.actions.lock().await.clone();
-    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
-    let recording_options = state.macro_engine.recording_options.lock().await.clone();
-    tokio::spawn(async move {
-        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
-    });
+    super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(())
 }
@@ -173,12 +158,7 @@ pub async fn duplicate_macro_action(
     actions.insert(index + 1, duplicated);
     drop(actions);
 
-    let actions_clone = state.macro_engine.actions.lock().await.clone();
-    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
-    let recording_options = state.macro_engine.recording_options.lock().await.clone();
-    tokio::spawn(async move {
-        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
-    });
+    super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(())
 }
@@ -253,12 +233,7 @@ pub async fn add_macro_actions(
     actions.splice(insert_at..insert_at, new_actions);
     drop(actions);
 
-    let actions_clone = state.macro_engine.actions.lock().await.clone();
-    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
-    let recording_options = state.macro_engine.recording_options.lock().await.clone();
-    tokio::spawn(async move {
-        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
-    });
+    super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(new_ids)
 }
@@ -277,12 +252,7 @@ pub async fn remove_macro_actions(
     actions.retain(|action| !ids.contains(&action.id));
     drop(actions);
 
-    let actions_clone = state.macro_engine.actions.lock().await.clone();
-    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
-    let recording_options = state.macro_engine.recording_options.lock().await.clone();
-    tokio::spawn(async move {
-        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
-    });
+    super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(())
 }
@@ -328,12 +298,7 @@ pub async fn duplicate_macro_actions(
     *actions = next_actions;
     drop(actions);
 
-    let actions_clone = state.macro_engine.actions.lock().await.clone();
-    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
-    let recording_options = state.macro_engine.recording_options.lock().await.clone();
-    tokio::spawn(async move {
-        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
-    });
+    super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(new_ids)
 }
@@ -368,12 +333,7 @@ pub async fn reorder_macro_actions(
 
     drop(actions);
 
-    let actions_clone = state.macro_engine.actions.lock().await.clone();
-    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
-    let recording_options = state.macro_engine.recording_options.lock().await.clone();
-    tokio::spawn(async move {
-        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
-    });
+    super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(())
 }

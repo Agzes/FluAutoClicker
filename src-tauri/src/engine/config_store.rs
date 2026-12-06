@@ -434,9 +434,8 @@ fn backups_dir() -> PathBuf {
     app_config_root().join("backups")
 }
 
-fn profile_path(name: &str) -> PathBuf {
-    let safe_name = name
-        .chars()
+pub fn sanitize_profile_stem(name: &str) -> String {
+    name.chars()
         .map(|c| {
             if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
                 c
@@ -444,7 +443,47 @@ fn profile_path(name: &str) -> PathBuf {
                 '_'
             }
         })
-        .collect::<String>();
+        .collect::<String>()
+}
+
+pub fn detect_profile_collision(
+    candidate: &str,
+    existing_profiles: &[String],
+    ignore_existing: Option<&str>,
+) -> Option<String> {
+    let candidate_stem = sanitize_profile_stem(candidate).to_ascii_lowercase();
+    if candidate_stem == "default" && !candidate.eq("default") {
+        return Some("default".to_string());
+    }
+    existing_profiles.iter().find_map(|existing| {
+        if ignore_existing.is_some_and(|ignored| existing == ignored) {
+            return None;
+        }
+        if existing != candidate
+            && sanitize_profile_stem(existing).to_ascii_lowercase() == candidate_stem
+        {
+            Some(existing.clone())
+        } else {
+            None
+        }
+    })
+}
+
+pub async fn ensure_no_profile_collision(
+    candidate: &str,
+    ignore_existing: Option<&str>,
+) -> Result<(), String> {
+    let existing = list_profiles().await?;
+    if let Some(conflict) = detect_profile_collision(candidate, &existing, ignore_existing) {
+        return Err(format!(
+            "Profile name `{candidate}` conflicts with existing profile `{conflict}`."
+        ));
+    }
+    Ok(())
+}
+
+fn profile_path(name: &str) -> PathBuf {
+    let safe_name = sanitize_profile_stem(name);
     profiles_dir().join(format!("{safe_name}.json"))
 }
 
@@ -616,6 +655,25 @@ async fn prune_backups_dir(dir: &std::path::Path) {
 
 static WRITE_SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
+#[cfg(any(target_os = "windows", test))]
+async fn replace_via_backup(
+    temp_path: &std::path::Path,
+    target_path: &std::path::Path,
+    backup_path: &std::path::Path,
+) -> std::io::Result<()> {
+    fs::rename(target_path, backup_path).await?;
+    match fs::rename(temp_path, target_path).await {
+        Ok(()) => {
+            let _ = fs::remove_file(backup_path).await;
+            Ok(())
+        }
+        Err(error) => {
+            let _ = fs::rename(backup_path, target_path).await;
+            Err(error)
+        }
+    }
+}
+
 pub(crate) async fn write_file_atomic(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
     let parent = path.parent().ok_or_else(|| {
         std::io::Error::new(std::io::ErrorKind::InvalidInput, "path has no parent")
@@ -627,6 +685,10 @@ pub(crate) async fn write_file_atomic(path: &std::path::Path, bytes: &[u8]) -> s
     let sequence = WRITE_SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let temp_path = parent.join(format!(
         ".{file_name}.{}.{sequence}.tmp",
+        std::process::id()
+    ));
+    let backup_path = parent.join(format!(
+        ".{file_name}.{}.{sequence}.bak.tmp",
         std::process::id()
     ));
 
@@ -641,13 +703,14 @@ pub(crate) async fn write_file_atomic(path: &std::path::Path, bytes: &[u8]) -> s
             if matches!(
                 error.kind(),
                 std::io::ErrorKind::AlreadyExists | std::io::ErrorKind::PermissionDenied
-            ) {
-                fs::remove_file(path).await.ok();
-                if fs::rename(&temp_path, path).await.is_ok() {
-                    return Ok(());
-                }
+            ) && replace_via_backup(&temp_path, path, &backup_path)
+                .await
+                .is_ok()
+            {
+                return Ok(());
             }
         }
+        let _ = &backup_path;
         let _ = fs::remove_file(&temp_path).await;
         return Err(error);
     }
@@ -1019,6 +1082,55 @@ mod tests {
         let macro_files = backup_group_paths(&dir, "macro_v1").await;
         assert_eq!(app_files.len(), MAX_AUTO_BACKUPS_PER_GROUP);
         assert_eq!(macro_files.len(), 1);
+
+        let _ = fs::remove_dir_all(&dir).await;
+    }
+
+    #[test]
+    fn detect_profile_collision_catches_sanitized_and_case_conflicts() {
+        let profiles = vec!["my_profile".to_string(), "Work".to_string()];
+
+        assert_eq!(
+            detect_profile_collision("my profile", &profiles, None).as_deref(),
+            Some("my_profile")
+        );
+        assert_eq!(
+            detect_profile_collision("work", &profiles, None).as_deref(),
+            Some("Work")
+        );
+        assert_eq!(
+            detect_profile_collision("Default", &profiles, None).as_deref(),
+            Some("default")
+        );
+        assert!(detect_profile_collision("my_profile", &profiles, None).is_none());
+        assert!(detect_profile_collision("Gaming", &profiles, None).is_none());
+    }
+
+    #[tokio::test]
+    async fn replace_via_backup_preserves_original_on_error() {
+        let dir =
+            std::env::temp_dir().join(format!("fluac_backup_replace_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir).await;
+        fs::create_dir_all(&dir).await.unwrap();
+
+        let target = dir.join("app_config.json");
+        let backup = dir.join("app_config.json.bak.tmp");
+        let missing_temp = dir.join("missing.tmp");
+        fs::write(&target, b"original").await.unwrap();
+
+        assert!(replace_via_backup(&missing_temp, &target, &backup)
+            .await
+            .is_err());
+        assert_eq!(fs::read(&target).await.unwrap(), b"original");
+        assert!(!backup.exists());
+
+        let valid_temp = dir.join("valid.tmp");
+        fs::write(&valid_temp, b"updated").await.unwrap();
+        assert!(replace_via_backup(&valid_temp, &target, &backup)
+            .await
+            .is_ok());
+        assert_eq!(fs::read(&target).await.unwrap(), b"updated");
+        assert!(!backup.exists());
 
         let _ = fs::remove_dir_all(&dir).await;
     }

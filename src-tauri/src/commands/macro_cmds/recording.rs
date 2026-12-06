@@ -4,7 +4,6 @@ use tauri::{AppHandle, State};
 
 use super::super::hotkeys::{macro_playback_backend, macro_recording_backend};
 use super::super::macro_supported_mouse_buttons;
-use crate::engine::macro_engine::storage;
 use crate::engine::macro_engine::types::MacroRecordingOptions;
 use crate::engine::state::AppState;
 
@@ -55,12 +54,7 @@ pub async fn set_macro_recording_options(
         *state_options = options.clone();
     }
 
-    let actions = state.macro_engine.actions.lock().await.clone();
-    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
-    let persisted_options = options.clone();
-    tokio::spawn(async move {
-        let _ = storage::save_macro(&actions, &repeat_mode, &persisted_options).await;
-    });
+    super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(options)
 }
