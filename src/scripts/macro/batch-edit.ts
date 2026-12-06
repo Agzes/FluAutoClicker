@@ -1169,9 +1169,30 @@ function schedulePreview(delay = 180) {
     }, delay);
 }
 
+async function isMacroBusyForBatchEdit(): Promise<boolean> {
+    try {
+        const playerState = await invoke<string>("get_macro_player_state");
+        return playerState !== "stopped";
+    } catch {
+        return false;
+    }
+}
+
 async function applyBatchEdit() {
     const applyButton = q<HTMLButtonElement>("batch-apply");
     if (!applyButton || applyButton.disabled) {
+        return;
+    }
+
+    if (await isMacroBusyForBatchEdit()) {
+        notify(
+            tr(
+                "macro.batch.busy",
+                "Stop macro playback or recording before batch editing",
+            ),
+            "warning",
+            2400,
+        );
         return;
     }
 
@@ -1227,7 +1248,19 @@ async function applyBatchEdit() {
     }
 }
 
-function openBatchEditor() {
+async function openBatchEditor() {
+    if (await isMacroBusyForBatchEdit()) {
+        notify(
+            tr(
+                "macro.batch.busy",
+                "Stop macro playback or recording before batch editing",
+            ),
+            "warning",
+            2400,
+        );
+        return;
+    }
+
     if (macroState.actions.length === 0) {
         notify(
             tr("macro.batch.empty", "No macro actions to edit yet"),
@@ -1331,7 +1364,15 @@ function initBatchFieldEvents() {
 }
 
 export function initBatchEdit() {
-    q("macro-batch-btn")?.addEventListener("click", openBatchEditor);
+    q("macro-batch-btn")?.addEventListener("click", () => {
+        void openBatchEditor();
+    });
+
+    window.addEventListener("macro-actions-updated", () => {
+        if (isBatchDrawerOpen()) {
+            schedulePreview(50);
+        }
+    });
 
     q("batch-scope-toggle")?.addEventListener("click", (event) => {
         const button = (event.target as HTMLElement).closest<HTMLButtonElement>(

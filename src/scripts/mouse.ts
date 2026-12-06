@@ -12,18 +12,9 @@ function readMouseIntervalMs(): number {
     return h * 3600000 + m * 60000 + s * 1000 + ms;
 }
 
-function mouseRuntimeCps(totalMs: number, isLinux: boolean): number {
-    if (totalMs === 0) {
-        return isLinux ? 0 : 10000;
-    }
-
-    return Math.max(1, Math.round(1000 / totalMs));
-}
-
 export async function syncAllMouseSettings() {
-    const capabilities = await getPlatformCapabilities();
-    await invoke("set_cps", {
-        cps: mouseRuntimeCps(readMouseIntervalMs(), capabilities.os === "linux"),
+    await invoke("set_mouse_interval_ms", {
+        intervalMs: readMouseIntervalMs(),
     });
 
     

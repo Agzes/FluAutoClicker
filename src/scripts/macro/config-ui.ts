@@ -128,6 +128,14 @@ function initToggleRows(container: HTMLElement) {
     });
 }
 
+function getMacroVirtualKeyName(key: HTMLElement): string {
+    return (
+        key.dataset.key?.trim().toLowerCase() ||
+        key.textContent?.trim().toLowerCase() ||
+        ""
+    );
+}
+
 function initKeyboardConfigUi(existingConfig?: MacroBackendAction["config"]) {
     const recordButton = document.getElementById("cfg-kb-record-btn");
     const keyInput = document.getElementById("cfg-kb-key") as HTMLInputElement | null;
@@ -162,15 +170,15 @@ function initKeyboardConfigUi(existingConfig?: MacroBackendAction["config"]) {
     if (existingConfig && existingConfig.type === "keyboard") {
         keyboardContainer?.querySelectorAll(".kb-key").forEach((button) => {
             const key = button as HTMLElement;
-            const label = key.textContent?.trim().toLowerCase() || "";
-            const value = normalizeKeyboardLabel(label);
+            const rawName = getMacroVirtualKeyName(key);
+            const value = normalizeKeyboardLabel(rawName);
 
             if (key.classList.contains("kb-tsu") || key.classList.contains("kb-menu") || key.id === "cfg-kb-numpad-back") {
                 return;
             }
 
-            if (isModifierLabel(label)) {
-                if (activeModifiers.includes(label)) {
+            if (isModifierLabel(rawName)) {
+                if (activeModifiers.includes(rawName)) {
                     key.classList.add("active");
                 }
                 return;
@@ -246,6 +254,25 @@ function initKeyboardConfigUi(existingConfig?: MacroBackendAction["config"]) {
             activeModifiers.push("win");
         }
 
+        const codeMap: Record<string, string> = {
+            Numpad0: "kp0",
+            Numpad1: "kp1",
+            Numpad2: "kp2",
+            Numpad3: "kp3",
+            Numpad4: "kp4",
+            Numpad5: "kp5",
+            Numpad6: "kp6",
+            Numpad7: "kp7",
+            Numpad8: "kp8",
+            Numpad9: "kp9",
+            NumpadDecimal: "kpdot",
+            NumpadDivide: "kpslash",
+            NumpadMultiply: "kpasterisk",
+            NumpadSubtract: "kpminus",
+            NumpadAdd: "kpplus",
+            NumpadEnter: "kpenter",
+            NumLock: "numlock",
+        };
         const keyMap: Record<string, string> = {
             " ": "space",
             enter: "enter",
@@ -257,14 +284,15 @@ function initKeyboardConfigUi(existingConfig?: MacroBackendAction["config"]) {
             arrowdown: "down",
             arrowleft: "left",
             arrowright: "right",
-            pageup: "pageup",
-            pagedown: "pagedown",
-            delete: "delete",
-            insert: "insert",
+            pageup: "pgup",
+            pagedown: "pgdn",
+            delete: "del",
+            insert: "ins",
             home: "home",
             end: "end",
+            numlock: "numlock",
         };
-        const key = keyMap[event.key.toLowerCase()] || normalizeKeyboardLabel(event.key);
+        const key = codeMap[event.code] || keyMap[event.key.toLowerCase()] || normalizeKeyboardLabel(event.key);
         const isModifier = ["control", "shift", "alt", "meta"].includes(key);
         updateKeyDisplay(isModifier ? "" : key);
         stopLocalRecording();
@@ -285,8 +313,8 @@ function initKeyboardConfigUi(existingConfig?: MacroBackendAction["config"]) {
     keyboardContainer?.querySelectorAll(".kb-key").forEach((button) => {
         button.addEventListener("click", () => {
             const key = button as HTMLElement;
-            const label = key.textContent?.trim().toLowerCase() || "";
-            const value = normalizeKeyboardLabel(label);
+            const rawName = getMacroVirtualKeyName(key);
+            const value = normalizeKeyboardLabel(rawName);
 
             if (key.classList.contains("kb-tsu")) {
                 return;
@@ -301,12 +329,12 @@ function initKeyboardConfigUi(existingConfig?: MacroBackendAction["config"]) {
                 return;
             }
 
-            if (isModifierLabel(label)) {
-                if (activeModifiers.includes(label)) {
-                    activeModifiers = activeModifiers.filter((entry) => entry !== label);
+            if (isModifierLabel(rawName)) {
+                if (activeModifiers.includes(rawName)) {
+                    activeModifiers = activeModifiers.filter((entry) => entry !== rawName);
                     key.classList.remove("active");
                 } else {
-                    activeModifiers.push(label);
+                    activeModifiers.push(rawName);
                     key.classList.add("active");
                 }
 
@@ -439,6 +467,7 @@ export function setupConfigListeners(type: MacroActionType, container: HTMLEleme
             if (yInput && existingConfig.y !== undefined) yInput.value = String(existingConfig.y);
 
             let styleVal = "instant";
+            let durationMs = 300;
             const rawStyle = existingConfig.style;
             if (typeof rawStyle === "string") {
                 if (rawStyle.startsWith("linear")) {
@@ -449,9 +478,25 @@ export function setupConfigListeners(type: MacroActionType, container: HTMLEleme
             } else if (rawStyle && typeof rawStyle === "object") {
                 if ("linear" in rawStyle) {
                     styleVal = "linear";
+                    const lin = (rawStyle as { linear?: { duration_ms?: number } }).linear;
+                    if (typeof lin?.duration_ms === "number" && lin.duration_ms > 0) {
+                        durationMs = lin.duration_ms;
+                    }
                 } else if ("smooth" in rawStyle) {
                     styleVal = "smooth";
+                    const sm = (rawStyle as { smooth?: { duration_ms?: number } }).smooth;
+                    if (typeof sm?.duration_ms === "number" && sm.duration_ms > 0) {
+                        durationMs = sm.duration_ms;
+                    }
                 }
+            }
+            const durationInput = container.querySelector("#cfg-move-duration") as HTMLInputElement | null;
+            if (durationInput) {
+                durationInput.value = String(durationMs);
+            }
+            const durationContainer = container.querySelector("#cfg-move-duration-container");
+            if (durationContainer) {
+                durationContainer.classList.toggle("expanded", styleVal !== "instant");
             }
             const styleRow = container.querySelector("#cfg-move-style");
             if (styleRow) {
@@ -460,6 +505,15 @@ export function setupConfigListeners(type: MacroActionType, container: HTMLEleme
                 if (styleEl) styleEl.classList.add("active");
             }
         }
+
+        const moveStyleRow = container.querySelector("#cfg-move-style");
+        const moveDurationContainer = container.querySelector("#cfg-move-duration-container");
+        moveStyleRow?.querySelectorAll(".toggle-option").forEach((option) => {
+            option.addEventListener("click", () => {
+                const selected = (option as HTMLElement).dataset.value || "instant";
+                moveDurationContainer?.classList.toggle("expanded", selected !== "instant");
+            });
+        });
         return;
     }
 
@@ -628,6 +682,20 @@ export function generateConfigUi(type: MacroActionType): string {
                         <button class="toggle-option" data-value="linear">${t("macro.record_moves_linear", "Linear")}</button>
                         <button class="toggle-option" data-value="smooth">${t("macro.record_moves_smooth", "Smooth*")}</button>
                     </div>
+                    <div class="expandable-content" id="cfg-move-duration-container">
+                        <div class="expandable-inner">
+                            <div class="finite-inputs-row">
+                                <div class="coord-input-box" style="flex: 2;">
+                                    <input type="number" value="300" id="cfg-move-duration" min="1">
+                                </div>
+                                <div class="toggle-row" id="cfg-move-duration-unit" style="flex: 3; margin: 0;">
+                                    <div class="slide-indicator" style="width: 50%; left: 0%;"></div>
+                                    <button class="toggle-option active" data-value="ms">${t("config.ms", "ms")}</button>
+                                    <button class="toggle-option" data-value="s">${t("config.sec", "sec")}</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                     <div style="font-size: 9px; color: var(--text-dim); margin-top: 6px; text-align: center; opacity: 0.8;">${t("config.smooth_beta_hint", "* Smooth mode is in Beta / WIP")}</div>
                 </div>
             `;
@@ -685,12 +753,12 @@ export function generateConfigUi(type: MacroActionType): string {
                             </div>
                             <div class="kb-numpad-view">
                                 <div class="kb-numpad-content">
-                                    <div class="kb-row"><button class="kb-key">Home</button><button class="kb-key">PgUp</button><button class="kb-key">PgDn</button></div>
-                                    <div class="kb-row"><button class="kb-key">7</button><button class="kb-key">8</button><button class="kb-key">9</button><button class="kb-key">Num</button></div>
-                                    <div class="kb-row"><button class="kb-key">4</button><button class="kb-key">5</button><button class="kb-key">6</button><button class="kb-key">Ins</button></div>
-                                    <div class="kb-row"><button class="kb-key">1</button><button class="kb-key">2</button><button class="kb-key">3</button><button class="kb-key">Del</button></div>
-                                    <div class="kb-row"><button class="kb-key">0</button><button class="kb-key">.</button><button class="kb-key">/</button><button class="kb-key">End</button></div>
-                                    <div class="kb-row"><button class="kb-key kb-back-btn" id="cfg-kb-numpad-back">BACK</button><button class="kb-key">*</button><button class="kb-key">-</button></div>
+                                    <div class="kb-row"><button class="kb-key" data-key="home">Home</button><button class="kb-key" data-key="pgup">PgUp</button><button class="kb-key" data-key="pgdn">PgDn</button><button class="kb-key" data-key="end">End</button></div>
+                                    <div class="kb-row"><button class="kb-key" data-key="kp7">7</button><button class="kb-key" data-key="kp8">8</button><button class="kb-key" data-key="kp9">9</button><button class="kb-key" data-key="numlock">Num</button></div>
+                                    <div class="kb-row"><button class="kb-key" data-key="kp4">4</button><button class="kb-key" data-key="kp5">5</button><button class="kb-key" data-key="kp6">6</button><button class="kb-key" data-key="ins">Ins</button></div>
+                                    <div class="kb-row"><button class="kb-key" data-key="kp1">1</button><button class="kb-key" data-key="kp2">2</button><button class="kb-key" data-key="kp3">3</button><button class="kb-key" data-key="del">Del</button></div>
+                                    <div class="kb-row"><button class="kb-key" data-key="kp0">0</button><button class="kb-key" data-key="kpdot">.</button><button class="kb-key" data-key="kpslash">/</button><button class="kb-key" data-key="kpasterisk">*</button><button class="kb-key" data-key="kpminus">-</button></div>
+                                    <div class="kb-row"><button class="kb-key" data-key="left">←</button><button class="kb-key" data-key="up">↑</button><button class="kb-key" data-key="down">↓</button><button class="kb-key" data-key="right">→</button><button class="kb-key kb-back-btn" id="cfg-kb-numpad-back">BACK</button></div>
                                 </div>
                             </div>
                         </div>
@@ -772,11 +840,18 @@ export function gatherConfig(type: MacroActionType): MacroActionDraft {
     }
 
     if (type === "move") {
+        const durationValue = Math.max(1, Number.parseInt((document.getElementById("cfg-move-duration") as HTMLInputElement | null)?.value || "300", 10) || 300);
+        const durationUnit =
+            document
+                .getElementById("cfg-move-duration-unit")
+                ?.querySelector(".active")
+                ?.getAttribute("data-value") || "ms";
         return {
             x: (document.getElementById("cfg-move-x") as HTMLInputElement | null)?.value || "0",
             y: (document.getElementById("cfg-move-y") as HTMLInputElement | null)?.value || "0",
             style:
                 (document.getElementById("cfg-move-style")?.querySelector(".active")?.getAttribute("data-value") as "instant" | "linear" | "smooth") || "instant",
+            durationMs: durationUnit === "s" ? durationValue * 1000 : durationValue,
         };
     }
 

@@ -467,6 +467,7 @@
     "macro.batch.no_changes": "没有修改任何宏操作",
     "macro.batch.error": "无法应用批量修改。请检查数值后重试。",
     "macro.batch.empty": "暂无可编辑的宏操作",
+    "macro.batch.busy": "批量编辑前请停止宏的播放或录制",
     "macro.batch.no_selected": "请先选择一个或多个宏操作",
     "completed.keyboard_seconds": "键盘执行完成",
     "completed.keyboard_times": "键盘执行完成",

@@ -71,6 +71,7 @@ export type MacroMoveDraft = {
     x: string;
     y: string;
     style: "instant" | "linear" | "smooth";
+    durationMs: number;
 };
 
 export type MacroKeyboardDraft = {

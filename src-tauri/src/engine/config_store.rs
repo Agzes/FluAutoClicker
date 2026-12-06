@@ -71,6 +71,7 @@ impl Default for GeneralSettings {
 #[serde(default)]
 pub struct MouseSettings {
     pub cps: u32,
+    pub interval_ms: Option<u32>,
     pub variation_ms: u32,
     pub button: String,
     pub click_mode: String,
@@ -89,6 +90,7 @@ impl Default for MouseSettings {
     fn default() -> Self {
         Self {
             cps: 10,
+            interval_ms: Some(100),
             variation_ms: 0,
             button: "left".to_string(),
             click_mode: "press".to_string(),
@@ -293,6 +295,7 @@ impl AppConfigFile {
         }
 
         self.mouse.cps = self.mouse.cps.clamp(MIN_CPS, MAX_CPS);
+        self.mouse.interval_ms = self.mouse.interval_ms.map(|ms| ms.min(86_400_000));
         self.mouse.variation_ms = self.mouse.variation_ms.min(MAX_VARIATION_MS);
         self.mouse.hold_duration = self
             .mouse

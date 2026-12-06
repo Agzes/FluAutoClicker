@@ -123,9 +123,29 @@ pub fn toggle_clicker(
 
 #[tauri::command]
 pub fn set_cps(state: State<'_, Arc<AppState>>, cps: u32) {
+    let clamped = clamp_mouse_runtime_cps(cps);
+    state.cps.store(clamped, Ordering::SeqCst);
+    let interval_us = if clamped == 0 {
+        0
+    } else {
+        1_000_000u64 / clamped.max(1) as u64
+    };
+    state.mouse_interval_us.store(interval_us, Ordering::SeqCst);
+}
+
+#[tauri::command]
+pub fn set_mouse_interval_ms(state: State<'_, Arc<AppState>>, interval_ms: u32) {
+    let clamped_ms = interval_ms.min(86_400_000);
+    let runtime_cps = 1000u32
+        .checked_div(clamped_ms)
+        .map(|cps| cps.max(1))
+        .unwrap_or(0);
     state
         .cps
-        .store(clamp_mouse_runtime_cps(cps), Ordering::SeqCst);
+        .store(clamp_mouse_runtime_cps(runtime_cps), Ordering::SeqCst);
+    state
+        .mouse_interval_us
+        .store((clamped_ms as u64).saturating_mul(1000), Ordering::SeqCst);
 }
 
 #[tauri::command]

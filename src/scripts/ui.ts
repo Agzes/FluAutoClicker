@@ -1,6 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { getPlatformCapabilities } from "./platform-capabilities";
 import { updateSliderFill, updateIndicator, formatDuration } from "./utils";
 import { t } from "./i18n";
 
@@ -85,12 +84,6 @@ export function setSelectedMode(mode: AppMode) {
 }
 
 export function initInputs() {
-    let isLinux = false;
-    void getPlatformCapabilities().then((capabilities) => {
-        isLinux = capabilities.os === "linux";
-        updateCPS();
-    });
-
     let sliderResizeFrame = 0;
     const refreshVisibleSliderFills = () => {
         sliderResizeFrame = 0;
@@ -224,13 +217,7 @@ export function initInputs() {
 
         if (mode === "mouse") {
             const totalMs = readTimingMs("mouse");
-            const runtimeCps =
-                totalMs === 0
-                    ? isLinux
-                        ? 0
-                        : 10000
-                    : Math.max(1, Math.round(1000 / totalMs));
-            invoke("set_cps", { cps: runtimeCps });
+            invoke("set_mouse_interval_ms", { intervalMs: totalMs });
         }
     }
 

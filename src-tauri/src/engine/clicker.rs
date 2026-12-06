@@ -322,31 +322,35 @@ pub async fn click_task(state: Arc<AppState>, app: AppHandle) {
                 }
             }
 
-            let cps = state.cps.load(Ordering::SeqCst);
-
-            #[cfg(target_os = "linux")]
-            let total_target_cps = if cps == 0 { u32::MAX } else { cps }.max(1);
-
-            #[cfg(not(target_os = "linux"))]
-            let total_target_cps = if cps == 0 { 1000 } else { cps }.max(1);
-
-            let interval_us = (1_000_000u32 / total_target_cps).max(MIN_INTERVAL_US);
+            let raw_interval_us = state.mouse_interval_us.load(Ordering::SeqCst);
+            let interval_us = if raw_interval_us == 0 {
+                #[cfg(target_os = "linux")]
+                {
+                    MIN_INTERVAL_US as u64
+                }
+                #[cfg(not(target_os = "linux"))]
+                {
+                    1000u64.max(MIN_INTERVAL_US as u64)
+                }
+            } else {
+                raw_interval_us.max(MIN_INTERVAL_US as u64)
+            };
 
             let variation_ms = state.variation_ms.load(Ordering::SeqCst);
             let final_interval_us = if variation_ms > 0 {
                 use rand::Rng;
                 let mut rng = rand::thread_rng();
-                let variation_us = rng.gen_range(0..=variation_ms * 1000) as u64;
+                let variation_us = rng.gen_range(0..=variation_ms as u64 * 1000);
 
                 if rng.gen_bool(0.5) {
-                    (interval_us as u64 + variation_us) as u32
+                    interval_us.saturating_add(variation_us)
                 } else {
-                    (interval_us as u64).saturating_sub(variation_us) as u32
+                    interval_us.saturating_sub(variation_us)
                 }
             } else {
                 interval_us
             }
-            .max(MIN_INTERVAL_US);
+            .max(MIN_INTERVAL_US as u64);
 
             let ozone_active = state.is_jiggler_active.load(Ordering::SeqCst)
                 && *state.jiggler_pattern.lock().await == JigglerPattern::OZone;
@@ -534,8 +538,8 @@ pub async fn click_task(state: Arc<AppState>, app: AppHandle) {
                 );
             }
 
-            let remaining_wait_us = (final_interval_us as u64)
-                .saturating_sub(step_started.elapsed().as_micros() as u64);
+            let remaining_wait_us =
+                final_interval_us.saturating_sub(step_started.elapsed().as_micros() as u64);
             wait_interval(remaining_wait_us, &state.is_running).await;
         } else {
             click_count = 0;

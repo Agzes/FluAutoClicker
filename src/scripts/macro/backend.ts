@@ -290,14 +290,15 @@ export function toBackendConfig(type: MacroActionType, draft: MacroActionDraft):
 
     if (type === "move") {
         const moveDraft = draft as MacroMoveDraft;
+        const durationMs = Math.max(1, Number(moveDraft.durationMs || 300));
         return {
             type: "move",
             x: Number(moveDraft.x || 0),
             y: Number(moveDraft.y || 0),
             style: moveDraft.style === "linear"
-                ? { linear: { duration_ms: 300 } }
+                ? { linear: { duration_ms: durationMs } }
                 : (moveDraft.style === "smooth"
-                    ? { smooth: { path: [], duration_ms: 300 } }
+                    ? { smooth: { path: [], duration_ms: durationMs } }
                     : "instant"),
         };
     }

@@ -216,21 +216,22 @@ async fn execute_action(
                     .map_err(|e| format!("Could not move the mouse. Details: {}", e))?;
             }
             MacroMoveStyle::Linear { duration_ms } => {
-                linear_move_to(
+                interpolated_move_to(
                     enigo,
                     *x,
                     *y,
                     (*duration_ms as f64 / multiplier).round() as u32,
+                    false,
                 )
                 .await?;
             }
             MacroMoveStyle::Smooth { path, duration_ms } => {
-                play_smooth_path(
-                    enigo,
-                    path,
-                    (*duration_ms as f64 / multiplier).round() as u32,
-                )
-                .await?;
+                let scaled_ms = (*duration_ms as f64 / multiplier).round() as u32;
+                if path.len() < 2 {
+                    interpolated_move_to(enigo, *x, *y, scaled_ms, true).await?;
+                } else {
+                    play_smooth_path(enigo, path, scaled_ms).await?;
+                }
             }
         },
         MacroActionConfig::RawMove { points } => {
@@ -472,21 +473,22 @@ async fn execute_action(
         MacroActionConfig::Move { x, y, style } => match style {
             MacroMoveStyle::Instant => backend.move_mouse(*x, *y)?,
             MacroMoveStyle::Linear { duration_ms } => {
-                linear_move_to(
+                interpolated_move_to(
                     backend,
                     *x,
                     *y,
                     (*duration_ms as f64 / multiplier).round() as u32,
+                    false,
                 )
                 .await?;
             }
             MacroMoveStyle::Smooth { path, duration_ms } => {
-                play_smooth_path(
-                    backend,
-                    path,
-                    (*duration_ms as f64 / multiplier).round() as u32,
-                )
-                .await?;
+                let scaled_ms = (*duration_ms as f64 / multiplier).round() as u32;
+                if path.len() < 2 {
+                    interpolated_move_to(backend, *x, *y, scaled_ms, true).await?;
+                } else {
+                    play_smooth_path(backend, path, scaled_ms).await?;
+                }
             }
         },
         MacroActionConfig::RawMove { points } => {
@@ -661,16 +663,16 @@ fn str_to_key(key: &str) -> KeyCode {
         "tab" => return KeyCode::Tab,
         "backspace" => return KeyCode::Backspace,
         "escape" => return KeyCode::Escape,
-        "delete" => return KeyCode::Delete,
-        "insert" => return KeyCode::Insert,
+        "delete" | "del" => return KeyCode::Delete,
+        "insert" | "ins" => return KeyCode::Insert,
         "home" => return KeyCode::Home,
         "end" => return KeyCode::End,
-        "pageup" => return KeyCode::PageUp,
-        "pagedown" => return KeyCode::PageDown,
-        "up" => return KeyCode::UpArrow,
-        "down" => return KeyCode::DownArrow,
-        "left" => return KeyCode::LeftArrow,
-        "right" => return KeyCode::RightArrow,
+        "pageup" | "pgup" => return KeyCode::PageUp,
+        "pagedown" | "pgdn" => return KeyCode::PageDown,
+        "up" | "arrowup" => return KeyCode::UpArrow,
+        "down" | "arrowdown" => return KeyCode::DownArrow,
+        "left" | "arrowleft" => return KeyCode::LeftArrow,
+        "right" | "arrowright" => return KeyCode::RightArrow,
         "f1" => return KeyCode::F1,
         "f2" => return KeyCode::F2,
         "f3" => return KeyCode::F3,
@@ -683,16 +685,22 @@ fn str_to_key(key: &str) -> KeyCode {
         "f10" => return KeyCode::F10,
         "f11" => return KeyCode::F11,
         "f12" => return KeyCode::F12,
-        "numpad0" => return KeyCode::Num0,
-        "numpad1" => return KeyCode::Num1,
-        "numpad2" => return KeyCode::Num2,
-        "numpad3" => return KeyCode::Num3,
-        "numpad4" => return KeyCode::Num4,
-        "numpad5" => return KeyCode::Num5,
-        "numpad6" => return KeyCode::Num6,
-        "numpad7" => return KeyCode::Num7,
-        "numpad8" => return KeyCode::Num8,
-        "numpad9" => return KeyCode::Num9,
+        "kp0" | "numpad0" => return KeyCode::Num0,
+        "kp1" | "numpad1" => return KeyCode::Num1,
+        "kp2" | "numpad2" => return KeyCode::Num2,
+        "kp3" | "numpad3" => return KeyCode::Num3,
+        "kp4" | "numpad4" => return KeyCode::Num4,
+        "kp5" | "numpad5" => return KeyCode::Num5,
+        "kp6" | "numpad6" => return KeyCode::Num6,
+        "kp7" | "numpad7" => return KeyCode::Num7,
+        "kp8" | "numpad8" => return KeyCode::Num8,
+        "kp9" | "numpad9" => return KeyCode::Num9,
+        "kpdot" => return KeyCode::Unicode('.'),
+        "kpslash" => return KeyCode::Unicode('/'),
+        "kpasterisk" => return KeyCode::Unicode('*'),
+        "kpminus" => return KeyCode::Unicode('-'),
+        "kpplus" => return KeyCode::Unicode('+'),
+        "kpenter" => return KeyCode::Return,
         "ctrl" | "control" => return KeyCode::Control,
         "shift" => return KeyCode::Shift,
         "alt" => return KeyCode::Alt,
@@ -914,12 +922,29 @@ async fn type_text(backend: &mut LinuxPlaybackBackend, text: &str) -> Result<(),
     Ok(())
 }
 
+fn interpolate_move_step(
+    start: (i32, i32),
+    target: (i32, i32),
+    progress: f32,
+    eased: bool,
+) -> (i32, i32) {
+    let t = if eased {
+        progress * progress * (3.0 - 2.0 * progress)
+    } else {
+        progress
+    };
+    let next_x = start.0 + ((target.0 - start.0) as f32 * t).round() as i32;
+    let next_y = start.1 + ((target.1 - start.1) as f32 * t).round() as i32;
+    (next_x, next_y)
+}
+
 #[cfg(not(target_os = "linux"))]
-async fn linear_move_to(
+async fn interpolated_move_to(
     enigo: &mut Enigo,
     target_x: i32,
     target_y: i32,
     duration_ms: u32,
+    eased: bool,
 ) -> Result<(), String> {
     let (start_x, start_y) = enigo
         .location()
@@ -931,8 +956,8 @@ async fn linear_move_to(
 
     for step in 1..=step_count {
         let progress = step as f32 / step_count as f32;
-        let next_x = start_x + ((target_x - start_x) as f32 * progress).round() as i32;
-        let next_y = start_y + ((target_y - start_y) as f32 * progress).round() as i32;
+        let (next_x, next_y) =
+            interpolate_move_step((start_x, start_y), (target_x, target_y), progress, eased);
 
         enigo
             .move_mouse(next_x, next_y, Coordinate::Abs)
@@ -1032,11 +1057,12 @@ async fn play_raw_move(
 }
 
 #[cfg(target_os = "linux")]
-async fn linear_move_to(
+async fn interpolated_move_to(
     backend: &mut LinuxPlaybackBackend,
     target_x: i32,
     target_y: i32,
     duration_ms: u32,
+    eased: bool,
 ) -> Result<(), String> {
     let (start_x, start_y) = current_cursor_position().unwrap_or((target_x, target_y));
     let duration_ms = duration_ms.max(16);
@@ -1045,8 +1071,8 @@ async fn linear_move_to(
 
     for step in 1..=step_count {
         let progress = step as f32 / step_count as f32;
-        let next_x = start_x + ((target_x - start_x) as f32 * progress).round() as i32;
-        let next_y = start_y + ((target_y - start_y) as f32 * progress).round() as i32;
+        let (next_x, next_y) =
+            interpolate_move_step((start_x, start_y), (target_x, target_y), progress, eased);
 
         backend.move_mouse(next_x, next_y)?;
 

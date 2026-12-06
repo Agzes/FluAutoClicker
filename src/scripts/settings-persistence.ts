@@ -56,6 +56,7 @@ export type AppConfigFile = {
     };
     mouse: {
         cps: number;
+        interval_ms?: number;
         variation_ms: number;
         button: string;
         click_mode: string;
@@ -693,19 +694,22 @@ async function captureConfigSnapshot(): Promise<AppConfigFile> {
         },
         mouse: {
             ...base.mouse,
-            cps: Math.max(
-                1,
-                Math.round(
-                    1000 /
-                        Math.max(
-                            1,
-                            getNumericValue("mouse-hours", 0) * 3600000 +
-                                getNumericValue("mouse-minutes", 0) * 60000 +
-                                getNumericValue("mouse-seconds", 0) * 1000 +
-                                getNumericValue("mouse-ms", 0),
-                        ),
-                ),
-            ),
+            ...(() => {
+                const mouseTotalMs = Math.max(
+                    0,
+                    getNumericValue("mouse-hours", 0) * 3600000 +
+                        getNumericValue("mouse-minutes", 0) * 60000 +
+                        getNumericValue("mouse-seconds", 0) * 1000 +
+                        getNumericValue("mouse-ms", 0),
+                );
+                return {
+                    cps:
+                        mouseTotalMs === 0
+                            ? 10000
+                            : Math.max(1, Math.round(1000 / mouseTotalMs)),
+                    interval_ms: mouseTotalMs,
+                };
+            })(),
             variation_ms: getNumericValue(
                 "mouse-variation",
                 base.mouse.variation_ms,

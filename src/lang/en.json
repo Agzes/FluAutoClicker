@@ -467,6 +467,7 @@
     "macro.batch.no_changes": "No macro actions were changed",
     "macro.batch.error": "Could not apply batch edits. Check the values and try again.",
     "macro.batch.empty": "No macro actions to edit yet",
+    "macro.batch.busy": "Stop macro playback or recording before batch editing",
     "macro.batch.no_selected": "Select one or more macro actions first",
     "completed.keyboard_seconds": "Keyboard run finished",
     "completed.keyboard_times": "Keyboard run finished",

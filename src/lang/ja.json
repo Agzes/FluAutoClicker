@@ -467,6 +467,7 @@
     "macro.batch.no_changes": "マクロ操作は変更されませんでした",
     "macro.batch.error": "一括編集を適用できませんでした。値を確認して再試行してください。",
     "macro.batch.empty": "編集できるマクロ操作がまだありません",
+    "macro.batch.busy": "一括編集の前にマクロの再生または記録を停止してください",
     "macro.batch.no_selected": "先にマクロ操作を1つ以上選択してください",
     "completed.keyboard_seconds": "キーボードの実行が完了しました",
     "completed.keyboard_times": "キーボードの実行が完了しました",

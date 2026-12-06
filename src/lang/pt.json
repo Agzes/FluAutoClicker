@@ -467,6 +467,7 @@
     "macro.batch.no_changes": "Nenhuma ação da macro foi alterada",
     "macro.batch.error": "Não foi possível aplicar as alterações. Verifique os valores e tente novamente.",
     "macro.batch.empty": "Ainda não há ações da macro para editar",
+    "macro.batch.busy": "Pare a reprodução ou gravação da macro antes da edição em lote",
     "macro.batch.no_selected": "Selecione primeiro uma ou mais ações da macro",
     "completed.keyboard_seconds": "Execução do teclado concluída",
     "completed.keyboard_times": "Execução do teclado concluída",

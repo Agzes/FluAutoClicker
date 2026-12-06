@@ -674,6 +674,17 @@ pub(crate) fn validate_profile_name(name: &str) -> Result<String, String> {
 
 pub(crate) async fn apply_config_to_state(state: &Arc<AppState>, config: &AppConfigFile) {
     state.cps.store(config.mouse.cps.max(1), Ordering::SeqCst);
+    let mouse_interval_ms = config.mouse.interval_ms.unwrap_or_else(|| {
+        if config.mouse.cps == 0 {
+            0
+        } else {
+            (1000 / config.mouse.cps.max(1)).max(1)
+        }
+    });
+    state.mouse_interval_us.store(
+        (mouse_interval_ms as u64).saturating_mul(1000),
+        Ordering::SeqCst,
+    );
     state
         .variation_ms
         .store(config.mouse.variation_ms, Ordering::SeqCst);
@@ -1127,6 +1138,7 @@ pub fn run() {
             rename_profile_cmd,
             delete_profile_cmd,
             set_cps,
+            set_mouse_interval_ms,
             toggle_jiggler,
             set_jiggler_distance,
             set_jiggler_interval,

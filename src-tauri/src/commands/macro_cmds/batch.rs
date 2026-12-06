@@ -1024,6 +1024,15 @@ pub async fn batch_edit_macro_actions(
     let request: MacroBatchEditRequest = serde_json::from_str(&request_json)
         .map_err(|error| format!("Failed to parse batch edit request: {}", error))?;
 
+    if !request.dry_run {
+        let player_state = state.macro_engine.player_state.lock().await.clone();
+        if player_state != crate::engine::macro_engine::types::MacroPlayerState::Stopped
+            || state.macro_engine.recording_active.load(Ordering::SeqCst)
+        {
+            return Err("Cannot batch edit macro while recording or playing.".to_string());
+        }
+    }
+
     let selected_scope = request.scope.as_deref() == Some("selected");
     let selected_ids: HashSet<u64> = request.action_ids.iter().copied().collect();
 

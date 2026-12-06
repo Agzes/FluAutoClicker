@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64};
 #[cfg(target_os = "linux")]
 use std::sync::Arc;
 use std::sync::Mutex as StdMutex;
@@ -295,6 +295,7 @@ pub struct AppState {
     pub stop_on_custom_position_move: AtomicBool,
     pub acrylic_enabled: AtomicBool,
     pub cps: AtomicU32,
+    pub mouse_interval_us: AtomicU64,
     pub jiggler_distance: AtomicU32,
     pub jiggler_interval: AtomicU32,
     pub jiggler_pattern: Mutex<JigglerPattern>,
@@ -355,6 +356,7 @@ impl Default for AppState {
             stop_on_custom_position_move: AtomicBool::new(true),
             acrylic_enabled: AtomicBool::new(false),
             cps: AtomicU32::new(10),
+            mouse_interval_us: AtomicU64::new(100_000),
             jiggler_distance: AtomicU32::new(20),
             jiggler_interval: AtomicU32::new(30_000),
             jiggler_pattern: Mutex::new(JigglerPattern::Random),

@@ -467,6 +467,7 @@
     "macro.batch.no_changes": "Keine Makroaktionen wurden geändert",
     "macro.batch.error": "Stapelbearbeitung konnte nicht angewendet werden. Werte prüfen und erneut versuchen.",
     "macro.batch.empty": "Noch keine Makroaktionen zum Bearbeiten",
+    "macro.batch.busy": "Stoppen Sie die Makrowiedergabe oder -aufnahme vor der Stapelbearbeitung",
     "macro.batch.no_selected": "Zuerst eine oder mehrere Makroaktionen auswählen",
     "completed.keyboard_seconds": "Tastaturausführung beendet",
     "completed.keyboard_times": "Tastaturausführung beendet",

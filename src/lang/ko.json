@@ -467,6 +467,7 @@
     "macro.batch.no_changes": "변경된 매크로 동작이 없습니다",
     "macro.batch.error": "일괄 편집을 적용할 수 없습니다. 값을 확인하고 다시 시도하세요.",
     "macro.batch.empty": "아직 편집할 매크로 동작이 없습니다",
+    "macro.batch.busy": "일괄 편집 전에 매크로 재생 또는 기록을 중지하세요",
     "macro.batch.no_selected": "먼저 매크로 동작을 하나 이상 선택하세요",
     "completed.keyboard_seconds": "키보드 실행 완료",
     "completed.keyboard_times": "키보드 실행 완료",
