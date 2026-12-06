@@ -689,9 +689,12 @@ pub(crate) async fn apply_config_to_state(state: &Arc<AppState>, config: &AppCon
     state
         .kb_cps
         .store(config.keyboard.cps.max(1), Ordering::SeqCst);
-    state
-        .kb_interval_ms
-        .store((1000 / config.keyboard.cps.max(1)).max(1), Ordering::SeqCst);
+    let kb_interval_ms = config
+        .keyboard
+        .interval_ms
+        .filter(|ms| *ms > 0)
+        .unwrap_or_else(|| (1000 / config.keyboard.cps.max(1)).max(1));
+    state.kb_interval_ms.store(kb_interval_ms, Ordering::SeqCst);
     state
         .kb_variation_ms
         .store(config.keyboard.variation_ms, Ordering::SeqCst);
@@ -986,7 +989,7 @@ pub(crate) fn dispatch_hotkey(app: &AppHandle, action: HotkeyAction, pressed: bo
             }
             let app_handle = app.clone();
             tauri::async_runtime::spawn(async move {
-                tokio::time::sleep(std::time::Duration::from_millis(2500)).await;
+                tokio::time::sleep(std::time::Duration::from_millis(5000)).await;
                 match crate::commands::pick_cursor_position(Some(0)).await {
                     Ok(position) => {
                         let _ = app_handle.emit("cursor-position-picked", position);
@@ -1174,6 +1177,8 @@ pub fn run() {
             export_macro_json,
             import_macro_json,
             import_macro_file,
+            undo_macro_actions,
+            redo_macro_actions,
             toggle_macro_player,
             toggle_macro_pause,
             play_macro_actions,

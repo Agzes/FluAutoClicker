@@ -45,6 +45,8 @@
     "macro.exported": "マクロをエクスポートしました",
     "macro.import_empty": "エクスポートする前にマクロ操作を追加してください",
     "macro.repeat_title": "繰り返し設定",
+    "macro.undone": "マクロの変更を元に戻しました",
+    "macro.redone": "マクロの変更をやり直しました",
     "macro.filters": "フィルター",
     "macro.clear": "クリア",
     "macro.play_selected": "選択項目を再生",

@@ -766,6 +766,52 @@ export function initMacroEditorShortcuts() {
 
             const key = event.key;
             const code = event.code;
+            const modPressed = event.ctrlKey || event.metaKey;
+            const isUndo =
+                modPressed &&
+                !event.shiftKey &&
+                (key.toLowerCase() === "z" || code === "KeyZ");
+            const isRedo =
+                modPressed &&
+                ((event.shiftKey &&
+                    (key.toLowerCase() === "z" || code === "KeyZ")) ||
+                    (!event.shiftKey &&
+                        (key.toLowerCase() === "y" || code === "KeyY")));
+
+            if (isUndo || isRedo) {
+                const macroSection = document.getElementById("macro-section");
+                if (!macroSection?.classList.contains("active")) {
+                    return;
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                const cmd = isUndo
+                    ? "undo_macro_actions"
+                    : "redo_macro_actions";
+                void invoke<boolean>(cmd)
+                    .then((applied) => {
+                        if (applied) {
+                            notify(
+                                isUndo
+                                    ? t("macro.undone", "Undid macro change")
+                                    : t("macro.redone", "Redid macro change"),
+                                "info",
+                                1600,
+                            );
+                        }
+                    })
+                    .catch((error) => {
+                        notify(
+                            error instanceof Error
+                                ? error.message
+                                : String(error),
+                            "error",
+                            2800,
+                        );
+                    });
+                return;
+            }
+
             const isPaste =
                 (event.ctrlKey || event.metaKey) &&
                 (key.toLowerCase() === "v" || code === "KeyV");

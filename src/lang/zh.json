@@ -45,6 +45,8 @@
     "macro.exported": "宏导出成功",
     "macro.import_empty": "导出前请先添加宏操作",
     "macro.repeat_title": "重复设置",
+    "macro.undone": "已撤销宏更改",
+    "macro.redone": "已重做宏更改",
     "macro.filters": "过滤器",
     "macro.clear": "清空",
     "macro.play_selected": "播放所选",

@@ -45,6 +45,8 @@
     "macro.exported": "매크로를 내보냈습니다",
     "macro.import_empty": "내보내기 전에 매크로 동작을 추가하세요",
     "macro.repeat_title": "반복 설정",
+    "macro.undone": "매크로 변경을 실행 취소했습니다",
+    "macro.redone": "매크로 변경을 다시 실행했습니다",
     "macro.filters": "필터",
     "macro.clear": "지우기",
     "macro.play_selected": "선택 항목 실행",

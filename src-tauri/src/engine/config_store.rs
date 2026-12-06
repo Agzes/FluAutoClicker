@@ -40,9 +40,7 @@ pub struct GeneralSettings {
     pub autostart: bool,
     pub minimize_to_tray: bool,
     pub show_run_progress: bool,
-    pub notifications_enabled: bool,
     pub stop_on_custom_position_move: bool,
-    pub welcome_ack: bool,
     pub hyprland_warn_ack: bool,
     pub pre_alpha_ack: bool,
     pub reduce_motion: String,
@@ -61,9 +59,7 @@ impl Default for GeneralSettings {
             autostart: false,
             minimize_to_tray: false,
             show_run_progress: true,
-            notifications_enabled: true,
             stop_on_custom_position_move: true,
-            welcome_ack: false,
             hyprland_warn_ack: false,
             pre_alpha_ack: false,
             reduce_motion: "none".to_string(),
@@ -113,6 +109,7 @@ impl Default for MouseSettings {
 #[serde(default)]
 pub struct KeyboardSettings {
     pub cps: u32,
+    pub interval_ms: Option<u32>,
     pub variation_ms: u32,
     pub key: String,
     pub modifiers: String,
@@ -128,6 +125,7 @@ impl Default for KeyboardSettings {
     fn default() -> Self {
         Self {
             cps: 10,
+            interval_ms: Some(100),
             variation_ms: 0,
             key: "a".to_string(),
             modifiers: "none".to_string(),
@@ -232,7 +230,6 @@ impl Default for HotkeySettings {
 pub struct UpdateSettings {
     pub channel: String,
     pub auto_check_on_startup: bool,
-    pub prerelease_channel: bool,
     pub last_checked_at_unix_ms: u64,
 }
 
@@ -241,7 +238,6 @@ impl Default for UpdateSettings {
         Self {
             channel: "latest".to_string(),
             auto_check_on_startup: true,
-            prerelease_channel: true,
             last_checked_at_unix_ms: 0,
         }
     }
@@ -308,6 +304,7 @@ impl AppConfigFile {
             .clamp(MIN_REPEAT_COUNT, MAX_REPEAT_COUNT);
 
         self.keyboard.cps = self.keyboard.cps.clamp(MIN_CPS, MAX_CPS);
+        self.keyboard.interval_ms = self.keyboard.interval_ms.map(|ms| ms.clamp(1, 86_400_000));
         self.keyboard.variation_ms = self.keyboard.variation_ms.min(MAX_VARIATION_MS);
         self.keyboard.hold_duration = self
             .keyboard
@@ -348,9 +345,7 @@ impl AppConfigFile {
             "nightly" => "nightly".to_string(),
             _ => "latest".to_string(),
         };
-        self.updates.channel = normalized_channel.clone();
-        self.updates.prerelease_channel =
-            normalized_channel == "nightly" || self.updates.prerelease_channel;
+        self.updates.channel = normalized_channel;
 
         self
     }

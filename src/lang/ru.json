@@ -45,6 +45,8 @@
     "macro.exported": "Макрос успешно экспортирован",
     "macro.import_empty": "Сначала добавьте действия в макрос",
     "macro.repeat_title": "Повтор макроса",
+    "macro.undone": "Действие в макросе отменено",
+    "macro.redone": "Действие в макросе возвращено",
     "macro.filters": "Фильтры",
     "macro.clear": "Очистить",
     "macro.play_selected": "Запустить выбранное",

@@ -88,10 +88,12 @@ pub async fn add_macro_action(
             crate::engine::macro_engine::state::MAX_MACRO_ACTIONS
         ));
     }
+    let snapshot = actions.clone();
     actions.push(action);
 
     drop(actions);
 
+    state.macro_engine.push_undo_snapshot(snapshot).await;
     super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(())
@@ -108,6 +110,7 @@ pub async fn update_macro_action(
     sanitize_macro_action_config(&mut config);
 
     let mut actions = state.macro_engine.actions.lock().await;
+    let snapshot = actions.clone();
     if let Some(action) = actions.iter_mut().find(|a| a.id == action_id) {
         action.config = config;
     } else {
@@ -115,6 +118,7 @@ pub async fn update_macro_action(
     }
     drop(actions);
 
+    state.macro_engine.push_undo_snapshot(snapshot).await;
     super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(())
@@ -126,10 +130,16 @@ pub async fn remove_macro_action(
     action_id: u64,
 ) -> Result<(), String> {
     let mut actions = state.macro_engine.actions.lock().await;
+    let snapshot = actions.clone();
+    let before = actions.len();
     actions.retain(|a| a.id != action_id);
+    let changed = actions.len() != before;
     drop(actions);
 
-    super::spawn_persist_macro(&state.macro_engine).await;
+    if changed {
+        state.macro_engine.push_undo_snapshot(snapshot).await;
+        super::spawn_persist_macro(&state.macro_engine).await;
+    }
 
     Ok(())
 }
@@ -156,9 +166,11 @@ pub async fn duplicate_macro_action(
         .fetch_add(1, Ordering::SeqCst);
     let mut duplicated = actions[index].clone();
     duplicated.id = id;
+    let snapshot = actions.clone();
     actions.insert(index + 1, duplicated);
     drop(actions);
 
+    state.macro_engine.push_undo_snapshot(snapshot).await;
     super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(())
@@ -231,9 +243,11 @@ pub async fn add_macro_actions(
             }
         })
         .collect();
+    let snapshot = actions.clone();
     actions.splice(insert_at..insert_at, new_actions);
     drop(actions);
 
+    state.macro_engine.push_undo_snapshot(snapshot).await;
     super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(new_ids)
@@ -250,10 +264,16 @@ pub async fn remove_macro_actions(
 
     let ids: HashSet<u64> = action_ids.into_iter().collect();
     let mut actions = state.macro_engine.actions.lock().await;
+    let snapshot = actions.clone();
+    let before = actions.len();
     actions.retain(|action| !ids.contains(&action.id));
+    let changed = actions.len() != before;
     drop(actions);
 
-    super::spawn_persist_macro(&state.macro_engine).await;
+    if changed {
+        state.macro_engine.push_undo_snapshot(snapshot).await;
+        super::spawn_persist_macro(&state.macro_engine).await;
+    }
 
     Ok(())
 }
@@ -280,6 +300,7 @@ pub async fn duplicate_macro_actions(
         ));
     }
 
+    let snapshot = actions.clone();
     let mut next_actions = Vec::with_capacity(actions.len() + selected_count);
     let mut new_ids = Vec::with_capacity(selected_count);
     for action in actions.drain(..) {
@@ -299,7 +320,10 @@ pub async fn duplicate_macro_actions(
     *actions = next_actions;
     drop(actions);
 
-    super::spawn_persist_macro(&state.macro_engine).await;
+    if !new_ids.is_empty() {
+        state.macro_engine.push_undo_snapshot(snapshot).await;
+        super::spawn_persist_macro(&state.macro_engine).await;
+    }
 
     Ok(new_ids)
 }
@@ -322,6 +346,7 @@ pub async fn reorder_macro_actions(
         return Err("Macro action order does not match the current action list.".to_string());
     }
 
+    let snapshot = actions.clone();
     let mut actions_by_id: HashMap<u64, MacroAction> = actions
         .drain(..)
         .map(|action| (action.id, action))
@@ -334,6 +359,7 @@ pub async fn reorder_macro_actions(
 
     drop(actions);
 
+    state.macro_engine.push_undo_snapshot(snapshot).await;
     super::spawn_persist_macro(&state.macro_engine).await;
 
     Ok(())
@@ -394,6 +420,10 @@ async fn apply_imported_macro_file(
     let imported_count = macro_file.actions.len();
     let next_id = imported_count as u64 + 1;
 
+    let previous = state.macro_engine.actions.lock().await.clone();
+    if !previous.is_empty() || !macro_file.actions.is_empty() {
+        state.macro_engine.push_undo_snapshot(previous).await;
+    }
     *state.macro_engine.actions.lock().await = macro_file.actions.clone();
     *state.macro_engine.repeat_mode.lock().await = macro_file.repeat_mode.clone();
     *state.macro_engine.recording_options.lock().await = macro_file.recording_options.clone();
@@ -467,8 +497,13 @@ pub async fn import_macro_file(
 #[tauri::command]
 pub async fn clear_macros(state: State<'_, Arc<AppState>>) -> Result<(), String> {
     let mut actions = state.macro_engine.actions.lock().await;
+    let snapshot = actions.clone();
     actions.clear();
     drop(actions);
+
+    if !snapshot.is_empty() {
+        state.macro_engine.push_undo_snapshot(snapshot).await;
+    }
 
     *state.macro_engine.player_state.lock().await = MacroPlayerState::Stopped;
     state
@@ -488,6 +523,73 @@ pub async fn clear_macros(state: State<'_, Arc<AppState>>) -> Result<(), String>
     storage::save_macro(&[], &repeat_mode, &recording_options).await?;
 
     Ok(())
+}
+
+async fn apply_history_step(
+    engine: &crate::engine::macro_engine::state::MacroEngineState,
+    app: &AppHandle,
+    is_undo: bool,
+) -> Result<bool, String> {
+    let player_state = engine.player_state.lock().await.clone();
+    if player_state != MacroPlayerState::Stopped {
+        return Err("Stop macro playback or recording before undoing or redoing.".to_string());
+    }
+
+    let next_actions = {
+        let mut source = if is_undo {
+            engine.undo_stack.lock().await
+        } else {
+            engine.redo_stack.lock().await
+        };
+        source.pop()
+    };
+
+    let Some(next_actions) = next_actions else {
+        return Ok(false);
+    };
+
+    let previous = {
+        let mut actions_guard = engine.actions.lock().await;
+        let old = actions_guard.clone();
+        *actions_guard = next_actions.clone();
+        old
+    };
+
+    {
+        let mut target = if is_undo {
+            engine.redo_stack.lock().await
+        } else {
+            engine.undo_stack.lock().await
+        };
+        if target.len() >= crate::engine::macro_engine::state::MAX_MACRO_UNDO_STEPS {
+            target.remove(0);
+        }
+        target.push(previous);
+    }
+
+    let next_id = next_actions.iter().map(|a| a.id).max().unwrap_or(0) + 1;
+    engine.action_id_counter.store(next_id, Ordering::SeqCst);
+
+    super::spawn_persist_macro(engine).await;
+    let _ = app.emit("macro-actions-changed", serde_json::json!({}));
+
+    Ok(true)
+}
+
+#[tauri::command]
+pub async fn undo_macro_actions(
+    state: State<'_, Arc<AppState>>,
+    app: AppHandle,
+) -> Result<bool, String> {
+    apply_history_step(&state.macro_engine, &app, true).await
+}
+
+#[tauri::command]
+pub async fn redo_macro_actions(
+    state: State<'_, Arc<AppState>>,
+    app: AppHandle,
+) -> Result<bool, String> {
+    apply_history_step(&state.macro_engine, &app, false).await
 }
 
 #[tauri::command]

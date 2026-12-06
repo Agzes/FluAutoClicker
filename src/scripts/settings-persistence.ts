@@ -71,6 +71,7 @@ export type AppConfigFile = {
     };
     keyboard: {
         cps: number;
+        interval_ms?: number;
         variation_ms: number;
         key: string;
         modifiers: string;
@@ -98,7 +99,6 @@ export type AppConfigFile = {
     updates: {
         channel?: "latest" | "nightly";
         auto_check_on_startup?: boolean;
-        prerelease_channel: boolean;
         last_checked_at_unix_ms: number;
     };
     frontend_state: Record<string, unknown>;
@@ -195,7 +195,6 @@ function defaultConfig(): AppConfigFile {
         updates: {
             channel: "latest",
             auto_check_on_startup: true,
-            prerelease_channel: true,
             last_checked_at_unix_ms: 0,
         },
         frontend_state: {},
@@ -752,19 +751,19 @@ async function captureConfigSnapshot(): Promise<AppConfigFile> {
         },
         keyboard: {
             ...base.keyboard,
-            cps: Math.max(
-                1,
-                Math.round(
-                    1000 /
-                        Math.max(
-                            1,
-                            getNumericValue("kb-hours", 0) * 3600000 +
-                                getNumericValue("kb-minutes", 0) * 60000 +
-                                getNumericValue("kb-seconds", 0) * 1000 +
-                                getNumericValue("kb-ms", 0),
-                        ),
-                ),
-            ),
+            ...(() => {
+                const kbTotalMs = Math.max(
+                    1,
+                    getNumericValue("kb-hours", 0) * 3600000 +
+                        getNumericValue("kb-minutes", 0) * 60000 +
+                        getNumericValue("kb-seconds", 0) * 1000 +
+                        getNumericValue("kb-ms", 0),
+                );
+                return {
+                    cps: Math.max(1, Math.round(1000 / kbTotalMs)),
+                    interval_ms: kbTotalMs,
+                };
+            })(),
             variation_ms: getNumericValue(
                 "kb-variation",
                 base.keyboard.variation_ms,
@@ -839,8 +838,6 @@ async function captureConfigSnapshot(): Promise<AppConfigFile> {
                 ...base.updates,
                 channel,
                 auto_check_on_startup: autoCheckOnStartup,
-                prerelease_channel:
-                    channel === "nightly" || base.updates.prerelease_channel,
                 last_checked_at_unix_ms: readStoredUpdateLastCheckedAt(),
             };
         })(),

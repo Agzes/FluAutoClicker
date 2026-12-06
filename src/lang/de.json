@@ -45,6 +45,8 @@
     "macro.exported": "Makro erfolgreich exportiert",
     "macro.import_empty": "Vor dem Export zuerst Makro-Aktionen hinzufügen",
     "macro.repeat_title": "Wiederholung",
+    "macro.undone": "Makro-Änderung rückgängig gemacht",
+    "macro.redone": "Makro-Änderung wiederhergestellt",
     "macro.filters": "Filter",
     "macro.clear": "Leeren",
     "macro.play_selected": "Auswahl abspielen",

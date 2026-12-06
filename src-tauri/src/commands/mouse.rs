@@ -4,11 +4,9 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, State};
 
 use super::{clamp_u32, current_cursor_position, is_macro_playing};
-#[cfg(not(target_os = "linux"))]
-use crate::engine::config_store::{MAX_CPS, MIN_CPS};
 use crate::engine::config_store::{
-    MAX_HOLD_DURATION, MAX_JIGGLER_DISTANCE, MAX_JIGGLER_INTERVAL_MS, MAX_REPEAT_COUNT,
-    MAX_VARIATION_MS, MIN_HOLD_DURATION, MIN_JIGGLER_DISTANCE, MIN_JIGGLER_INTERVAL_MS,
+    MAX_CPS, MAX_HOLD_DURATION, MAX_JIGGLER_DISTANCE, MAX_JIGGLER_INTERVAL_MS, MAX_REPEAT_COUNT,
+    MAX_VARIATION_MS, MIN_CPS, MIN_HOLD_DURATION, MIN_JIGGLER_DISTANCE, MIN_JIGGLER_INTERVAL_MS,
     MIN_REPEAT_COUNT,
 };
 use crate::engine::state::{
@@ -16,12 +14,6 @@ use crate::engine::state::{
     RepeatMode, RepeatUnit,
 };
 
-#[cfg(target_os = "linux")]
-fn clamp_mouse_runtime_cps(cps: u32) -> u32 {
-    cps
-}
-
-#[cfg(not(target_os = "linux"))]
 fn clamp_mouse_runtime_cps(cps: u32) -> u32 {
     clamp_u32(cps, MIN_CPS, MAX_CPS)
 }

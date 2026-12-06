@@ -7,6 +7,7 @@ use super::recording::MacroRecordingContext;
 use super::types::{MacroAction, MacroPlayerState, MacroRecordingOptions, MacroRepeatMode};
 
 pub const MAX_MACRO_ACTIONS: usize = 10_000;
+pub const MAX_MACRO_UNDO_STEPS: usize = 50;
 
 #[derive(Clone)]
 
@@ -40,6 +41,10 @@ pub struct MacroEngineState {
     pub recording_options: Arc<Mutex<MacroRecordingOptions>>,
 
     pub speed_multiplier: Arc<Mutex<f64>>,
+
+    pub undo_stack: Arc<Mutex<Vec<Vec<MacroAction>>>>,
+
+    pub redo_stack: Arc<Mutex<Vec<Vec<MacroAction>>>>,
 }
 
 impl Default for MacroEngineState {
@@ -60,7 +65,21 @@ impl Default for MacroEngineState {
             recording_context: Arc::new(StdMutex::new(MacroRecordingContext::default())),
             recording_options: Arc::new(Mutex::new(MacroRecordingOptions::default())),
             speed_multiplier: Arc::new(Mutex::new(1.0)),
+            undo_stack: Arc::new(Mutex::new(Vec::new())),
+            redo_stack: Arc::new(Mutex::new(Vec::new())),
         }
+    }
+}
+
+impl MacroEngineState {
+    pub async fn push_undo_snapshot(&self, snapshot: Vec<MacroAction>) {
+        let mut undo = self.undo_stack.lock().await;
+        if undo.len() >= MAX_MACRO_UNDO_STEPS {
+            undo.remove(0);
+        }
+        undo.push(snapshot);
+        drop(undo);
+        self.redo_stack.lock().await.clear();
     }
 }
 

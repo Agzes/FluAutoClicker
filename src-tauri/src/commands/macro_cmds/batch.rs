@@ -1028,6 +1028,11 @@ pub async fn batch_edit_macro_actions(
     let selected_ids: HashSet<u64> = request.action_ids.iter().copied().collect();
 
     let mut actions = state.macro_engine.actions.lock().await;
+    let snapshot = if request.dry_run {
+        None
+    } else {
+        Some(actions.clone())
+    };
     let total = if selected_scope {
         actions
             .iter()
@@ -1141,6 +1146,9 @@ pub async fn batch_edit_macro_actions(
     drop(actions);
 
     if should_persist {
+        if let Some(prev) = snapshot {
+            state.macro_engine.push_undo_snapshot(prev).await;
+        }
         super::spawn_persist_macro(&state.macro_engine).await;
     }
 
