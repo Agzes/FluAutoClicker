@@ -403,6 +403,7 @@ pub async fn keyboard_clicker_task(state: Arc<AppState>, app: AppHandle) {
 
     let mut click_count: u32 = 0;
     let mut start_time = std::time::Instant::now();
+    let mut last_progress_emit = std::time::Instant::now() - std::time::Duration::from_millis(200);
 
     loop {
         if state.kb_is_running.load(Ordering::SeqCst) {
@@ -446,6 +447,19 @@ pub async fn keyboard_clicker_task(state: Arc<AppState>, app: AppHandle) {
                             );
                             start_time = std::time::Instant::now();
                             continue;
+                        }
+                        if last_progress_emit.elapsed().as_millis() >= 250 {
+                            last_progress_emit = std::time::Instant::now();
+                            let remaining = (repeat_count as u64).saturating_sub(elapsed);
+                            let _ = app.emit(
+                                "keyboard-progress",
+                                serde_json::json!({
+                                    "unit": "seconds",
+                                    "current": elapsed,
+                                    "total": repeat_count,
+                                    "remaining_secs": remaining
+                                }),
+                            );
                         }
                     }
                 }
@@ -506,6 +520,31 @@ pub async fn keyboard_clicker_task(state: Arc<AppState>, app: AppHandle) {
                 let repeat_unit = *state.kb_repeat_unit.lock().await;
                 if repeat_unit == RepeatUnit::Times {
                     click_count += 1;
+                    let repeat_count = state.kb_repeat_count.load(Ordering::SeqCst);
+                    if last_progress_emit.elapsed().as_millis() >= 100
+                        || click_count >= repeat_count
+                    {
+                        last_progress_emit = std::time::Instant::now();
+                        let remaining_secs = if click_count > 0 && repeat_count > click_count {
+                            let secs_per_click =
+                                start_time.elapsed().as_secs_f64() / click_count as f64;
+                            Some(
+                                (secs_per_click * (repeat_count - click_count) as f64).ceil()
+                                    as u64,
+                            )
+                        } else {
+                            Some(0)
+                        };
+                        let _ = app.emit(
+                            "keyboard-progress",
+                            serde_json::json!({
+                                "unit": "times",
+                                "current": click_count,
+                                "total": repeat_count,
+                                "remaining_secs": remaining_secs
+                            }),
+                        );
+                    }
                 }
             }
 

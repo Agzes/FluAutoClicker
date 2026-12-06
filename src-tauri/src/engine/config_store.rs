@@ -226,6 +226,8 @@ impl Default for HotkeySettings {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct UpdateSettings {
+    pub channel: String,
+    pub auto_check_on_startup: bool,
     pub prerelease_channel: bool,
     pub last_checked_at_unix_ms: u64,
 }
@@ -233,6 +235,8 @@ pub struct UpdateSettings {
 impl Default for UpdateSettings {
     fn default() -> Self {
         Self {
+            channel: "latest".to_string(),
+            auto_check_on_startup: true,
             prerelease_channel: true,
             last_checked_at_unix_ms: 0,
         }
@@ -335,6 +339,14 @@ impl AppConfigFile {
             );
             self.macro_settings.actions.truncate(MAX_MACRO_ACTIONS);
         }
+
+        let normalized_channel = match self.updates.channel.trim().to_ascii_lowercase().as_str() {
+            "nightly" => "nightly".to_string(),
+            _ => "latest".to_string(),
+        };
+        self.updates.channel = normalized_channel.clone();
+        self.updates.prerelease_channel =
+            normalized_channel == "nightly" || self.updates.prerelease_channel;
 
         self
     }

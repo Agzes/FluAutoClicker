@@ -10,8 +10,15 @@
 
     <body>
         <header data-tauri-drag-region>
-            <div class="title-group">
-                <span class="app-name font-logo" style="cursor: default"
+            <button
+                type="button"
+                class="title-group"
+                id="notifications-btn"
+                title="Notifications"
+                data-i18n-title="notifications.title"
+                aria-label="Notifications"
+            >
+                <span class="app-name font-logo"
                     ><span style="color: var(--accent); transition: color 0.2s"
                         >Flu</span
                     ><span
@@ -19,7 +26,11 @@
                         >AutoClicker</span
                     ></span
                 >
-            </div>
+                <span
+                    class="notif-unread-dot"
+                    id="notifications-unread-dot"
+                ></span>
+            </button>
             <nav class="mode-tabs" role="tablist" aria-label="Automation modes">
                 <button
                     type="button"
@@ -1176,10 +1187,82 @@
 
         <footer class="main-footer">
             <div
+                id="announcement-banner"
+                class="announcement-banner"
+                role="region"
+                aria-label="Announcement"
+            >
+                <div class="settings-item-icon announcement-banner-icon-box">
+                    <span
+                        class="icon announcement-banner-icon"
+                        id="announcement-banner-icon"
+                        >&#57593;</span
+                    >
+                </div>
+                <div class="announcement-banner-copy">
+                    <span
+                        class="announcement-banner-title"
+                        id="announcement-banner-title"
+                    ></span>
+                    <span
+                        class="announcement-banner-message"
+                        id="announcement-banner-message"
+                    ></span>
+                </div>
+                <button
+                    type="button"
+                    class="toast-action announcement-banner-action"
+                    id="announcement-banner-action"
+                ></button>
+                <button
+                    type="button"
+                    class="toast-dismiss announcement-banner-dismiss"
+                    id="announcement-banner-dismiss"
+                    title="Hide"
+                    data-i18n-title="announcement.hide"
+                    aria-label="Hide"
+                >
+                    <svg
+                        width="10"
+                        height="10"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                    >
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div
                 id="toast-container"
                 aria-live="polite"
                 aria-atomic="false"
             ></div>
+            <div
+                id="run-progress-bar"
+                class="run-progress-bar"
+                aria-live="polite"
+            >
+                <div class="run-progress-track">
+                    <div
+                        class="run-progress-fill"
+                        id="run-progress-fill"
+                    ></div>
+                </div>
+                <div class="run-progress-row">
+                    <span
+                        class="run-progress-label"
+                        id="run-progress-label"
+                    ></span>
+                    <span
+                        class="run-progress-meta"
+                        id="run-progress-meta"
+                    ></span>
+                </div>
+            </div>
             <div id="selection-bar" class="selection-bar" aria-live="polite">
                 <div class="selection-bar-row">
                     <span
@@ -2774,15 +2857,9 @@
                                             >
                                         </div>
                                         <button
-                                            class="feature-btn"
+                                            class="updates-check-btn"
                                             id="update-check-btn"
                                             type="button"
-                                            style="
-                                                flex: none;
-                                                width: 88px;
-                                                height: 26px;
-                                                font-size: 10px;
-                                            "
                                         >
                                             <span
                                                 class="icon"
@@ -2792,60 +2869,121 @@
                                             <span
                                                 id="update-check-btn-label"
                                                 data-i18n="updates.check"
-                                                >CHECK</span
+                                                >Check</span
                                             >
                                         </button>
                                     </div>
 
-                                    <div class="settings-group-title"></div>
+                                    <div
+                                        class="settings-list-item"
+                                        style="cursor: default"
+                                    >
+                                        <div class="settings-item-icon">
+                                            <span class="icon">&#57570;</span>
+                                        </div>
+                                        <div class="settings-item-content">
+                                            <span
+                                                class="settings-item-title"
+                                                data-i18n="updates.channel_title"
+                                                >Update Channel</span
+                                            >
+                                            <span
+                                                class="settings-item-desc"
+                                                data-i18n="updates.channel_select_desc"
+                                                >Choose which release stream to check.</span
+                                            >
+                                        </div>
+                                        <div
+                                            class="multi-button-row"
+                                            id="updates-channel-toggle"
+                                            style="flex: none; width: 124px; margin: 0"
+                                        >
+                                            <div class="slide-indicator"></div>
+                                            <button
+                                                type="button"
+                                                class="multi-btn active"
+                                                data-value="latest"
+                                                data-i18n="updates.channel_latest"
+                                            >
+                                                Latest
+                                            </button>
+                                            <button
+                                                type="button"
+                                                class="multi-btn"
+                                                data-value="nightly"
+                                                data-i18n="updates.channel_nightly"
+                                            >
+                                                Nightly
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div
+                                        class="settings-list-item"
+                                        id="updates-auto-check-trigger"
+                                        role="switch"
+                                        aria-checked="true"
+                                        tabindex="0"
+                                    >
+                                        <div class="settings-item-icon">
+                                            <span class="icon">&#58546;</span>
+                                        </div>
+                                        <div class="settings-item-content">
+                                            <span
+                                                class="settings-item-title"
+                                                data-i18n="updates.auto_check_title"
+                                                >Check on Startup</span
+                                            >
+                                            <span
+                                                class="settings-item-desc"
+                                                data-i18n="updates.auto_check_desc"
+                                                >Automatically check for updates when the app starts</span
+                                            >
+                                        </div>
+                                        <div
+                                            class="drawer-toggle active"
+                                            id="updates-auto-check-toggle"
+                                        >
+                                            <div class="toggle-thumb"></div>
+                                        </div>
+                                    </div>
 
                                     <div
                                         class="settings-list-item updates-status-item"
                                         id="update-status-panel"
                                         data-update-status="idle"
-                                        style="
-                                            cursor: default;
-                                            flex-direction: column;
-                                            align-items: stretch;
-                                            padding: 10px;
-                                        "
                                     >
-                                        <div
-                                            style="
-                                                display: flex;
-                                                align-items: center;
-                                                gap: 8px;
-                                            "
-                                        >
-                                            <div class="settings-item-icon">
-                                                <span
-                                                    class="icon"
-                                                    id="updates-status-icon"
-                                                    >&#58437;</span
-                                                >
-                                            </div>
-                                            <div class="settings-item-content">
-                                                <span
-                                                    class="settings-item-title"
-                                                    id="updates-status-title"
-                                                    data-i18n="updates.status_ready"
-                                                    >Version checks are
-                                                    ready</span
-                                                >
-                                                <span
-                                                    class="settings-item-desc"
-                                                    id="updates-status-desc"
-                                                    data-i18n="updates.status_ready_desc"
-                                                    >Checks compare your
-                                                    installed version with the
-                                                    hosted static release
-                                                    manifest.</span
-                                                >
-                                            </div>
+                                        <div class="settings-item-icon">
+                                            <span
+                                                class="icon"
+                                                id="updates-status-icon"
+                                                >&#58437;</span
+                                            >
+                                        </div>
+                                        <div class="settings-item-content">
+                                            <span
+                                                class="settings-item-title"
+                                                id="updates-status-title"
+                                                data-i18n="updates.status_ready"
+                                                >Version checks are
+                                                ready</span
+                                            >
+                                            <span
+                                                class="settings-item-desc"
+                                                id="updates-status-desc"
+                                                data-i18n="updates.status_ready_desc"
+                                                >Checks compare your
+                                                installed version with the
+                                                hosted static release
+                                                manifest.</span
+                                            >
                                         </div>
                                     </div>
 
-                                    <div class="updates-release-box">
+                                    <div
+                                        class="settings-list-item updates-release-box"
+                                        style="cursor: default"
+                                    >
                                         <div class="updates-release-head">
                                             <span
                                                 class="settings-item-title"
@@ -2874,7 +3012,7 @@
                                         class="feature-btn"
                                         id="update-open-github-btn"
                                         type="button"
-                                        style="margin-top: 6px"
+                                        style="flex: none; height: 30px; margin-top: 6px"
                                     >
                                         <span class="icon">&#58378;</span>
                                         <span data-i18n="updates.open_github"
@@ -2882,6 +3020,36 @@
                                         >
                                     </button>
                                 </div>
+                            </div>
+
+                            <div
+                                class="drawer-section"
+                                id="section-notifications"
+                            >
+                                <div
+                                    class="settings-items-list"
+                                    id="notifications-history-list"
+                                ></div>
+                                <div
+                                    class="notifications-empty-state"
+                                    id="notifications-empty-state"
+                                >
+                                    <span class="icon">&#57593;</span>
+                                    <span data-i18n="notifications.empty"
+                                        >No notifications yet</span
+                                    >
+                                </div>
+                                <button
+                                    type="button"
+                                    class="feature-btn"
+                                    id="notifications-clear-btn"
+                                    style="flex: none; height: 30px; margin-top: 6px; width: 100%"
+                                >
+                                    <span class="icon">&#57742;</span>
+                                    <span data-i18n="notifications.clear"
+                                        >Clear</span
+                                    >
+                                </button>
                             </div>
 
                             <div class="drawer-section" id="section-jiggler">

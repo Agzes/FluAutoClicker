@@ -15,14 +15,23 @@ header {
 }
 
 .title-group {
+	position: relative;
 	background: var(--control-bg);
+	border: none;
 	border-radius: var(--radius-sm);
 	height: 28px;
 	display: flex;
 	align-items: center;
 	padding: 0 10px;
 	flex-shrink: 0;
+	cursor: pointer;
+	-webkit-app-region: no-drag;
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+	transition: background var(--transition);
+}
+
+.title-group:hover {
+	background: var(--control-dark);
 }
 
 .app-name {
@@ -302,6 +311,255 @@ header {
 
 .main-footer:has(#toast-container .toast-item):has(#selection-bar.visible) {
 	height: 140px;
+}
+
+.main-footer:has(#run-progress-bar.visible) {
+	height: 92px;
+}
+
+.main-footer:has(#toast-container .toast-item):has(#run-progress-bar.visible) {
+	height: 130px;
+}
+
+.main-footer:has(#selection-bar.visible):has(#run-progress-bar.visible) {
+	height: 130px;
+}
+
+.main-footer:has(#toast-container .toast-item):has(#selection-bar.visible):has(#run-progress-bar.visible) {
+	height: 168px;
+}
+
+.main-footer:has(#announcement-banner.visible) {
+	height: 106px;
+}
+
+.main-footer:has(#announcement-banner.visible):has(#toast-container .toast-item) {
+	height: 144px;
+}
+
+.main-footer:has(#announcement-banner.visible):has(#run-progress-bar.visible) {
+	height: 134px;
+}
+
+.main-footer:has(#announcement-banner.visible):has(#selection-bar.visible) {
+	height: 144px;
+}
+
+.notif-unread-dot {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	border-top: 1px solid color-mix(in srgb, var(--accent) 72%, transparent);
+	border-left: 1px solid color-mix(in srgb, var(--accent) 72%, transparent);
+	background: radial-gradient(
+		circle at 0% 0%,
+		color-mix(in srgb, var(--accent) 16%, transparent),
+		transparent 20px
+	);
+	-webkit-mask-image: radial-gradient(
+		circle at 0% 0%,
+		#000 0%,
+		rgba(0, 0, 0, 0.45) 12px,
+		transparent 26px
+	);
+	mask-image: radial-gradient(
+		circle at 0% 0%,
+		#000 0%,
+		rgba(0, 0, 0, 0.45) 12px,
+		transparent 26px
+	);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.22s ease;
+}
+
+.notif-unread-dot.visible {
+	opacity: 1;
+}
+
+.announcement-banner {
+	--announce-color: var(--accent);
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 0;
+	min-height: 0;
+	padding: 0 6px;
+	margin: 0 6px;
+	overflow: hidden;
+	opacity: 0;
+	pointer-events: none;
+	background: var(--control-dark);
+	border: none;
+	border-radius: var(--radius);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+	flex-shrink: 0;
+	transition:
+		height 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+		margin-top 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+		opacity 0.18s ease;
+}
+
+.announcement-banner.visible {
+	height: 36px;
+	margin-top: 6px;
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.announcement-banner-icon-box {
+	width: 24px;
+	height: 24px;
+	cursor: pointer;
+}
+
+.announcement-banner-icon-box .announcement-banner-icon {
+	color: var(--announce-color);
+	font-size: 13px;
+}
+
+.announcement-banner-copy {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 1px;
+}
+
+.announcement-banner-title {
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--text);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.announcement-banner-message {
+	font-size: 10.5px;
+	color: var(--text-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.announcement-banner .announcement-banner-action {
+	height: 24px;
+	padding: 0 9px;
+	border: none;
+	border-radius: var(--radius-inner);
+	background: rgba(255, 255, 255, 0.05);
+	color: var(--text-muted);
+	font-family: var(--font);
+	font-size: 10.5px;
+	font-weight: 500;
+	cursor: pointer;
+	flex-shrink: 0;
+	align-items: center;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+	transition:
+		background var(--transition),
+		color var(--transition);
+}
+
+.announcement-banner .announcement-banner-action:hover {
+	background: rgba(255, 255, 255, 0.09);
+	color: var(--text);
+}
+
+.announcement-banner .announcement-banner-dismiss {
+	width: 24px;
+	height: 24px;
+	background: rgba(255, 255, 255, 0.05);
+	color: var(--text-muted);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.announcement-banner-dismiss {
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border: none;
+	border-radius: var(--radius-inner);
+	background: transparent;
+	color: var(--text-muted);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	flex-shrink: 0;
+	transition:
+		background var(--transition),
+		color var(--transition);
+}
+
+.announcement-banner-dismiss:hover {
+	background: rgba(255, 255, 255, 0.08);
+	color: var(--text);
+}
+
+.run-progress-bar {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 4px;
+	height: 0;
+	padding: 0 10px;
+	overflow: hidden;
+	opacity: 0;
+	pointer-events: none;
+	flex-shrink: 0;
+	transition:
+		height 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+		padding-top 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+		opacity 0.16s ease;
+}
+
+.run-progress-bar.visible {
+	height: 28px;
+	padding-top: 4px;
+	opacity: 1;
+}
+
+.run-progress-track {
+	width: 100%;
+	height: 3px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.07);
+	overflow: hidden;
+}
+
+.run-progress-fill {
+	height: 100%;
+	width: 0%;
+	border-radius: 999px;
+	background: var(--accent);
+	transition: width 0.12s linear;
+}
+
+.run-progress-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 10.5px;
+	line-height: 1.2;
+}
+
+.run-progress-label {
+	color: var(--text);
+	font-weight: 500;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.run-progress-meta {
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	flex-shrink: 0;
 }
 
 .footer-main {

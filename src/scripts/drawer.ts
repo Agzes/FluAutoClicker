@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { notify } from "./notifications";
+import { markAllNotificationsRead, notify } from "./notifications";
 import { initJigglerPreview } from "./jiggler-preview";
 import { ensureUinputPermissionsForFeature } from "./uinput-permissions";
 import { updateSliderFill } from "./utils";
@@ -86,6 +86,7 @@ const DRAWER_TITLE_KEYS: Record<string, string> = {
     Utils: "settings.group.utils",
     "Theme & Appearance": "settings.group.theme",
     Updates: "settings.group.updates",
+    Notifications: "notifications.title",
     Licenses: "drawer.licenses",
 };
 
@@ -370,6 +371,12 @@ export function initDrawer() {
         ?.addEventListener("click", () =>
             openDrawer("section-help", "Help & Resources", "&#xe47b;"),
         );
+    document
+        .getElementById("notifications-btn")
+        ?.addEventListener("click", () => {
+            openDrawer("section-notifications", "Notifications", "&#57593;");
+            markAllNotificationsRead();
+        });
     bindHelpLink(
         "help-discord-link",
         "https://agzes.github.io/go/to/discord",

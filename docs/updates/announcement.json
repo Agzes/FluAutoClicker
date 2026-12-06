@@ -1,0 +1,33 @@
+{
+    "announcements": [
+        {
+            "id": "update-channels",
+            "enabled": true,
+            "severity": "info",
+            "title": {
+                "en": "FluAutoClicker 0.1.0",
+                "ru": "FluAutoClicker 0.1.0"
+            },
+            "message": {
+                "en": "Update channels are now live.",
+                "ru": "Каналы обновлений уже доступны."
+            },
+            "action": {
+                "label": {
+                    "en": "Updates",
+                    "ru": "Обновления"
+                },
+                "drawer": "updates"
+            },
+            "min_version": "0.1.0-beta.10",
+            "max_version": null,
+            "channels": ["latest", "nightly"],
+            "platforms": ["windows", "linux", "macos"],
+            "starts_at": null,
+            "expires_at": null,
+            "dismissible": true,
+            "show_once": true,
+            "sticky": true
+        }
+    ]
+}

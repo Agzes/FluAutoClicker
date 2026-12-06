@@ -1191,13 +1191,27 @@ async fn playback_loop(
                 break;
             }
 
+            let (repeat_mode_name, duration_ms) = match repeat_mode {
+                crate::engine::macro_engine::types::MacroRepeatMode::Infinite => ("infinite", None),
+                crate::engine::macro_engine::types::MacroRepeatMode::FiniteTimes { .. } => {
+                    ("finite_times", None)
+                }
+                crate::engine::macro_engine::types::MacroRepeatMode::FiniteSeconds {
+                    duration_ms,
+                } => ("finite_seconds", Some(*duration_ms)),
+            };
+
             let _ = app_handle.emit(
                 "macro-step-changed",
                 serde_json::json!({
                     "action_id": action.id,
                     "action_index": action_index,
                     "total_actions": actions.len(),
-                    "iteration": iteration
+                    "iteration": iteration,
+                    "max_iterations": max_iterations,
+                    "mode": repeat_mode_name,
+                    "elapsed_ms": start_time.elapsed().as_millis() as u64,
+                    "duration_ms": duration_ms
                 }),
             );
 

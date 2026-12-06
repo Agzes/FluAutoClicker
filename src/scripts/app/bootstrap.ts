@@ -11,6 +11,9 @@ import { initFonts } from "../fonts";
 import { initI18n, initLanguagePicker } from "../i18n";
 import { initInputs } from "../ui";
 import { initUpdateChecks } from "../update-check";
+import { initNotifications } from "../notifications";
+import { initRunProgress } from "../run-progress";
+import { initAnnouncements } from "../announcements";
 import { initUinputPermissionModal } from "../uinput-permissions";
 import { initWindowEffects } from "../window-effects";
 import { initWebviewErrorModal } from "../webview-error-modal";
@@ -59,5 +62,8 @@ export async function bootstrapApp() {
     initCustomScrollbars();
     initKeyboardPartyMode();
     initStartupModals();
+    initNotifications();
+    initRunProgress();
     void initUpdateChecks();
+    void initAnnouncements();
 }

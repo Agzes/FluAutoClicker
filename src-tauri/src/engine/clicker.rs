@@ -235,6 +235,7 @@ pub async fn click_task(state: Arc<AppState>, app: AppHandle) {
 
     let mut click_count: u32 = 0;
     let mut start_time = std::time::Instant::now();
+    let mut last_progress_emit = std::time::Instant::now() - std::time::Duration::from_millis(200);
     let mut custom_position_primed = false;
     let mut last_custom_target: Option<(i32, i32)> = None;
     let mut ozone_rng = rand::rngs::SmallRng::from_entropy();
@@ -289,6 +290,19 @@ pub async fn click_task(state: Arc<AppState>, app: AppHandle) {
                             );
                             start_time = std::time::Instant::now();
                             continue;
+                        }
+                        if last_progress_emit.elapsed().as_millis() >= 250 {
+                            last_progress_emit = std::time::Instant::now();
+                            let remaining = (repeat_count as u64).saturating_sub(elapsed);
+                            let _ = app.emit(
+                                "clicker-progress",
+                                serde_json::json!({
+                                    "unit": "seconds",
+                                    "current": elapsed,
+                                    "total": repeat_count,
+                                    "remaining_secs": remaining
+                                }),
+                            );
                         }
                     }
                 }
@@ -463,6 +477,31 @@ pub async fn click_task(state: Arc<AppState>, app: AppHandle) {
                 let repeat_unit = *state.repeat_unit.lock().await;
                 if repeat_unit == RepeatUnit::Times {
                     click_count += 1;
+                    let repeat_count = state.repeat_count.load(Ordering::SeqCst);
+                    if last_progress_emit.elapsed().as_millis() >= 100
+                        || click_count >= repeat_count
+                    {
+                        last_progress_emit = std::time::Instant::now();
+                        let remaining_secs = if click_count > 0 && repeat_count > click_count {
+                            let secs_per_click =
+                                start_time.elapsed().as_secs_f64() / click_count as f64;
+                            Some(
+                                (secs_per_click * (repeat_count - click_count) as f64).ceil()
+                                    as u64,
+                            )
+                        } else {
+                            Some(0)
+                        };
+                        let _ = app.emit(
+                            "clicker-progress",
+                            serde_json::json!({
+                                "unit": "times",
+                                "current": click_count,
+                                "total": repeat_count,
+                                "remaining_secs": remaining_secs
+                            }),
+                        );
+                    }
                 }
             }
 

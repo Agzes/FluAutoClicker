@@ -93,6 +93,8 @@ export type AppConfigFile = {
     };
     hotkeys: Hotkeys;
     updates: {
+        channel?: "latest" | "nightly";
+        auto_check_on_startup?: boolean;
         prerelease_channel: boolean;
         last_checked_at_unix_ms: number;
     };
@@ -102,6 +104,8 @@ export type AppConfigFile = {
 const SETTINGS_CHANGED_EVENT = "flu:settings-changed";
 const SETTINGS_APPLIED_EVENT = "flu:settings-applied";
 const UPDATE_LAST_CHECK_STORAGE_KEY = "flu-update-last-checked-at";
+const UPDATE_CHANNEL_STORAGE_KEY = "flu-update-channel";
+const UPDATE_AUTO_CHECK_STORAGE_KEY = "flu-update-auto-check";
 const APP_MODES = new Set(["mouse", "keyboard", "macro"]);
 
 let currentConfig: AppConfigFile | null = null;
@@ -184,6 +188,8 @@ function defaultConfig(): AppConfigFile {
             toggle_macro_recording: "Ctrl+Shift+R",
         },
         updates: {
+            channel: "latest",
+            auto_check_on_startup: true,
             prerelease_channel: true,
             last_checked_at_unix_ms: 0,
         },
@@ -385,12 +391,32 @@ function readStoredUpdateLastCheckedAt(): number {
     return Number.isFinite(parsed) ? parsed : 0;
 }
 
+function resolveUpdateChannel(
+    updates?: AppConfigFile["updates"],
+): "latest" | "nightly" {
+    const raw = updates?.channel?.trim().toLowerCase();
+    return raw === "nightly" ? "nightly" : "latest";
+}
+
 function applyUpdateCheckSnapshot(config: AppConfigFile) {
     const persisted = config.updates?.last_checked_at_unix_ms || 0;
     const local = readStoredUpdateLastCheckedAt();
     localStorage.setItem(
         UPDATE_LAST_CHECK_STORAGE_KEY,
         String(Math.max(persisted, local)),
+    );
+
+    const channel = resolveUpdateChannel(config.updates);
+    localStorage.setItem(UPDATE_CHANNEL_STORAGE_KEY, channel);
+    setActiveButton("updates-channel-toggle", channel);
+    const autoCheckOnStartup = config.updates?.auto_check_on_startup !== false;
+    localStorage.setItem(
+        UPDATE_AUTO_CHECK_STORAGE_KEY,
+        String(autoCheckOnStartup),
+    );
+    setToggleState("updates-auto-check-toggle", autoCheckOnStartup);
+    window.dispatchEvent(
+        new CustomEvent("flu-update-channel-changed", { detail: { channel } }),
     );
 }
 
@@ -780,10 +806,33 @@ async function captureConfigSnapshot(): Promise<AppConfigFile> {
         },
         macro_settings: macroSettings,
         hotkeys,
-        updates: {
-            ...base.updates,
-            last_checked_at_unix_ms: readStoredUpdateLastCheckedAt(),
-        },
+        updates: (() => {
+            const rawChannel = getActiveValue(
+                "#updates-channel-toggle .multi-btn.active",
+                localStorage.getItem(UPDATE_CHANNEL_STORAGE_KEY) || "latest",
+            );
+            const channel = rawChannel === "nightly" ? "nightly" : "latest";
+            localStorage.setItem(UPDATE_CHANNEL_STORAGE_KEY, channel);
+            const autoCheckToggle = document.getElementById(
+                "updates-auto-check-toggle",
+            );
+            const autoCheckOnStartup = autoCheckToggle
+                ? autoCheckToggle.classList.contains("active")
+                : localStorage.getItem(UPDATE_AUTO_CHECK_STORAGE_KEY) !==
+                  "false";
+            localStorage.setItem(
+                UPDATE_AUTO_CHECK_STORAGE_KEY,
+                String(autoCheckOnStartup),
+            );
+            return {
+                ...base.updates,
+                channel,
+                auto_check_on_startup: autoCheckOnStartup,
+                prerelease_channel:
+                    channel === "nightly" || base.updates.prerelease_channel,
+                last_checked_at_unix_ms: readStoredUpdateLastCheckedAt(),
+            };
+        })(),
         frontend_state: {
             ...base.frontend_state,
             active_tab: activeTab,
@@ -1008,6 +1057,13 @@ export async function initSettingsPersistence() {
     initSimpleToggle("tray-trigger", "tray-toggle", async (active) => {
         await invoke("set_minimize_to_tray", { enabled: active });
     });
+    initSimpleToggle(
+        "updates-auto-check-trigger",
+        "updates-auto-check-toggle",
+        (active) => {
+            localStorage.setItem(UPDATE_AUTO_CHECK_STORAGE_KEY, String(active));
+        },
+    );
     initSimpleToggle(
         "classic-window-icons-trigger",
         "classic-window-icons-toggle",

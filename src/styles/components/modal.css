@@ -625,7 +625,7 @@
 
 #toast-container:has(.toast-item) {
     height: 38px;
-    padding-top: 7px;
+    padding-top: 6px;
     opacity: 1;
 }
 
@@ -634,10 +634,10 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
     height: 100%;
     min-height: 0;
-    padding: 0 10px;
+    padding: 0 5px;
     border: none;
     border-radius: var(--radius);
     background: var(--control-dark);
@@ -660,8 +660,8 @@
 }
 
 .toast-icon {
-    width: 18px;
-    height: 18px;
+    width: 22px;
+    height: 22px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -746,6 +746,36 @@
 
 .toast-action:active {
     transform: scale(0.98);
+}
+
+.toast-dismiss {
+    align-self: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-inner);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    transition:
+        background-color var(--transition),
+        color var(--transition),
+        transform var(--transition);
+}
+
+.toast-dismiss:hover {
+    background: rgba(232, 17, 35, 0.78);
+    color: #fff;
+}
+
+.toast-dismiss:active {
+    transform: scale(0.96);
 }
 
 @media (max-width: 430px) {

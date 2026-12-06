@@ -19,7 +19,7 @@ function interpolate(text: string, params?: Record<string, string>): string {
 export function t(key: string, fallback?: string, params?: Record<string, string>): string {
   const value = currentDict[key];
   if (value === undefined) {
-    return fallback ?? key;
+    return interpolate(fallback ?? key, params);
   }
   return interpolate(value, params);
 }
