@@ -1,7 +1,36 @@
 #[cfg(target_os = "linux")]
+use enigo::{Enigo, Mouse, Settings};
+#[cfg(target_os = "linux")]
 use evdev::uinput::VirtualDevice;
 #[cfg(target_os = "linux")]
 use evdev::{AbsInfo, AbsoluteAxisCode, AttributeSet, KeyCode, RelativeAxisCode, UinputAbsSetup};
+
+#[cfg(target_os = "linux")]
+pub const UINPUT_ABS_MAX: i32 = 32767;
+
+#[cfg(target_os = "linux")]
+pub fn scale_screen_coords_to_uinput(
+    x: i32,
+    y: i32,
+    screen_width: i32,
+    screen_height: i32,
+) -> (i32, i32) {
+    let max_x = (screen_width.max(2) - 1) as i64;
+    let max_y = (screen_height.max(2) - 1) as i64;
+    let abs_x = ((x as i64 * UINPUT_ABS_MAX as i64) / max_x).clamp(0, UINPUT_ABS_MAX as i64) as i32;
+    let abs_y = ((y as i64 * UINPUT_ABS_MAX as i64) / max_y).clamp(0, UINPUT_ABS_MAX as i64) as i32;
+    (abs_x, abs_y)
+}
+
+#[cfg(target_os = "linux")]
+pub fn scale_cursor_to_uinput(x: i32, y: i32) -> (i32, i32) {
+    let (width, height) = Enigo::new(&Settings::default())
+        .ok()
+        .and_then(|enigo| enigo.main_display().ok())
+        .filter(|(w, h)| *w > 1 && *h > 1)
+        .unwrap_or((1920, 1080));
+    scale_screen_coords_to_uinput(x, y, width, height)
+}
 
 #[cfg(target_os = "linux")]
 pub fn setup_uinput() -> Option<VirtualDevice> {

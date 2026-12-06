@@ -195,7 +195,18 @@ pub(crate) fn window_acrylic_supported() -> bool {
 }
 
 pub(crate) fn system_startup_supported() -> bool {
-    cfg!(target_os = "windows")
+    #[cfg(target_os = "windows")]
+    {
+        true
+    }
+    #[cfg(target_os = "linux")]
+    {
+        crate::commands::system::linux_system_startup_supported()
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+    {
+        false
+    }
 }
 
 #[cfg(target_os = "linux")]

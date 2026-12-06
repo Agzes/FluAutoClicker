@@ -178,11 +178,16 @@ export function initTheme() {
         color: string,
         mode: string = "solid",
         name?: string,
+        options: { emitChange?: boolean } = {},
     ) {
+        const prevMode = localStorage.getItem("flu-theme-mode") || "solid";
+        const prevColor = localStorage.getItem("flu-theme-color") || "";
         let actualColor = color;
         if (mode === "system") {
             actualColor = await getSystemAccentColor();
             localStorage.setItem("flu-theme-mode", "system");
+            localStorage.setItem("flu-theme-color", actualColor);
+            localStorage.setItem("flu-theme-name", "System");
             name = "System";
         } else {
             localStorage.setItem("flu-theme-mode", "solid");
@@ -216,7 +221,10 @@ export function initTheme() {
         document
             .querySelectorAll(".interval-slider")
             .forEach((s) => updateSliderFill(s as HTMLInputElement));
-        emitSettingsChanged();
+        const hasChanged = prevMode !== mode || prevColor.toLowerCase() !== actualColor.toLowerCase();
+        if (options.emitChange ?? hasChanged) {
+            emitSettingsChanged();
+        }
     }
 
     const accentSettingsTrigger = document.getElementById(
@@ -302,7 +310,16 @@ export function initTheme() {
     const storedColor = localStorage.getItem("flu-theme-color") || "#77B6DD";
     const storedMode = localStorage.getItem("flu-theme-mode") || "solid";
     const storedName = localStorage.getItem("flu-theme-name") || "Flu";
-    void updateTheme(storedColor, storedMode, storedName);
+    void updateTheme(storedColor, storedMode, storedName, { emitChange: false });
+
+    const resyncSystemAccentIfNeeded = () => {
+        if ((localStorage.getItem("flu-theme-mode") || "solid") === "system") {
+            void updateTheme("", "system", "System");
+        }
+    };
+
+    window.addEventListener("focus", resyncSystemAccentIfNeeded);
+    window.addEventListener("flu:window-restored", resyncSystemAccentIfNeeded);
 
     const italicTrigger = document.getElementById("remove-italic-trigger");
     const italicToggle = document.getElementById("remove-italic-toggle");
@@ -373,7 +390,7 @@ export function initTheme() {
         const nextColor = localStorage.getItem("flu-theme-color") || "#77B6DD";
         const nextMode = localStorage.getItem("flu-theme-mode") || "solid";
         const nextName = localStorage.getItem("flu-theme-name") || "Flu";
-        void updateTheme(nextColor, nextMode, nextName);
+        void updateTheme(nextColor, nextMode, nextName, { emitChange: false });
 
         applyFonts();
 

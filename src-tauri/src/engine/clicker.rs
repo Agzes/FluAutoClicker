@@ -148,9 +148,18 @@ async fn perform_click(enigo: &mut Enigo, state: &AppState) {
 
 #[cfg(target_os = "linux")]
 async fn move_to_position(device: &mut evdev::uinput::VirtualDevice, x: i32, y: i32) {
+    let (abs_x, abs_y) = crate::engine::uinput::scale_cursor_to_uinput(x, y);
     let _ = device.emit(&[
-        InputEvent::new(EventType::ABSOLUTE.0, evdev::AbsoluteAxisCode::ABS_X.0, x),
-        InputEvent::new(EventType::ABSOLUTE.0, evdev::AbsoluteAxisCode::ABS_Y.0, y),
+        InputEvent::new(
+            EventType::ABSOLUTE.0,
+            evdev::AbsoluteAxisCode::ABS_X.0,
+            abs_x,
+        ),
+        InputEvent::new(
+            EventType::ABSOLUTE.0,
+            evdev::AbsoluteAxisCode::ABS_Y.0,
+            abs_y,
+        ),
         InputEvent::new(EventType::SYNCHRONIZATION.0, 0, 0),
     ]);
 }

@@ -295,10 +295,19 @@ impl LinuxPlaybackBackend {
     }
 
     fn move_mouse(&mut self, x: i32, y: i32) -> Result<(), String> {
+        let (abs_x, abs_y) = crate::engine::uinput::scale_cursor_to_uinput(x, y);
         self.mouse
             .emit(&[
-                InputEvent::new(EventType::ABSOLUTE.0, evdev::AbsoluteAxisCode::ABS_X.0, x),
-                InputEvent::new(EventType::ABSOLUTE.0, evdev::AbsoluteAxisCode::ABS_Y.0, y),
+                InputEvent::new(
+                    EventType::ABSOLUTE.0,
+                    evdev::AbsoluteAxisCode::ABS_X.0,
+                    abs_x,
+                ),
+                InputEvent::new(
+                    EventType::ABSOLUTE.0,
+                    evdev::AbsoluteAxisCode::ABS_Y.0,
+                    abs_y,
+                ),
                 InputEvent::new(EventType::SYNCHRONIZATION.0, 0, 0),
             ])
             .map_err(|e| format!("Could not move the mouse. Details: {e}"))

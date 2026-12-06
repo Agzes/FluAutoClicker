@@ -18,6 +18,8 @@ static APPLY_LOCK: Mutex<()> = Mutex::new(());
 
 static PROTOCOL_SUPPORTED: OnceLock<bool> = OnceLock::new();
 
+static USES_LUA_BINDS: OnceLock<bool> = OnceLock::new();
+
 mod protocol {
     #![allow(dead_code, unused_imports, non_snake_case, non_camel_case_types)]
 
@@ -236,8 +238,31 @@ pub fn apply_hotkeys(hotkeys: &RuntimeHotkeys) -> Result<(), String> {
     apply_hotkeys_locked(hotkeys)
 }
 
+fn uses_lua_binds() -> bool {
+    *USES_LUA_BINDS.get_or_init(|| {
+        hyprctl(&["eval", "return 1"])
+            .map(|stdout| stdout.trim() == "ok")
+            .unwrap_or(false)
+    })
+}
+
+fn lua_bind_trigger(mods: &str, key: &str) -> String {
+    let mut parts: Vec<&str> = mods.split_whitespace().collect();
+    parts.push(key);
+    parts.join(" + ")
+}
+
+fn escape_lua_string(value: &str) -> String {
+    value
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('\n', "\\n")
+        .replace('\r', "\\r")
+}
+
 fn apply_hotkeys_locked(hotkeys: &RuntimeHotkeys) -> Result<(), String> {
     clear_binds_locked();
+    let use_lua = uses_lua_binds();
 
     for action in HotkeyAction::ALL {
         let shortcut = action.shortcut(hotkeys).trim();
@@ -256,9 +281,31 @@ fn apply_hotkeys_locked(hotkeys: &RuntimeHotkeys) -> Result<(), String> {
             }
         };
 
-        let trigger = bind_trigger(&mods, &key);
-        let bind = format!("{trigger}, global, {APP_ID}:{}", action.id());
-        hyprctl(&["keyword", "bind", &bind])?;
+        let trigger = if use_lua {
+            let lua_trigger = lua_bind_trigger(&mods, &key);
+            let target = format!("{APP_ID}:{}", action.id());
+            let desc = format!("FluAutoClicker: {}", action.title());
+            let script = format!(
+                "hl.bind(\"{}\", hl.dsp.global(\"{}\"), {{ description = \"{}\" }})",
+                escape_lua_string(&lua_trigger),
+                escape_lua_string(&target),
+                escape_lua_string(&desc),
+            );
+            let output = hyprctl(&["eval", &script])?;
+            if output.trim() != "ok" {
+                return Err(format!("hyprctl eval bind failed: {}", output.trim()));
+            }
+            lua_trigger
+        } else {
+            let legacy_trigger = bind_trigger(&mods, &key);
+            let bind = format!("{legacy_trigger}, global, {APP_ID}:{}", action.id());
+            let output = hyprctl(&["keyword", "bind", &bind])?;
+            if output.trim().eq_ignore_ascii_case("unknown request") {
+                return Err("hyprctl keyword bind returned unknown request".to_string());
+            }
+            legacy_trigger
+        };
+
         if let Ok(mut applied) = APPLIED_BINDS.lock() {
             applied.push(trigger);
         }
@@ -278,18 +325,28 @@ pub fn clear_binds() {
     clear_binds_locked();
 }
 
+fn unbind_trigger(trigger: &str, use_lua: bool) {
+    if use_lua {
+        let script = format!("hl.unbind(\"{}\")", escape_lua_string(trigger));
+        let _ = hyprctl(&["eval", &script]);
+    } else {
+        let _ = hyprctl(&["keyword", "unbind", trigger]);
+    }
+}
+
 fn clear_binds_locked() {
+    let use_lua = uses_lua_binds();
     let tracked: Vec<String> = APPLIED_BINDS
         .lock()
         .map(|mut applied| std::mem::take(&mut *applied))
         .unwrap_or_default();
 
     for trigger in tracked {
-        let _ = hyprctl(&["keyword", "unbind", &trigger]);
+        unbind_trigger(&trigger, use_lua);
     }
 
-    for trigger in discover_stale_binds() {
-        let _ = hyprctl(&["keyword", "unbind", &trigger]);
+    for trigger in discover_stale_binds(use_lua) {
+        unbind_trigger(&trigger, use_lua);
     }
 }
 
@@ -297,7 +354,7 @@ fn bind_trigger(mods: &str, key: &str) -> String {
     format!("{mods}, {key}")
 }
 
-fn discover_stale_binds() -> Vec<String> {
+fn discover_stale_binds(use_lua: bool) -> Vec<String> {
     let output = match hyprctl(&["binds", "-j"]) {
         Ok(output) => output,
         Err(_) => return Vec::new(),
@@ -315,15 +372,28 @@ fn discover_stale_binds() -> Vec<String> {
             .get("arg")
             .and_then(|value| value.as_str())
             .unwrap_or("");
+        let description = bind
+            .get("description")
+            .and_then(|value| value.as_str())
+            .unwrap_or("");
         let key = bind.get("key").and_then(|value| value.as_str());
         let modmask = bind.get("modmask").and_then(|value| value.as_i64());
 
-        if dispatcher != Some("global") || !arg.starts_with(&format!("{APP_ID}:")) {
+        let is_legacy_ours = dispatcher == Some("global") && arg.starts_with(&format!("{APP_ID}:"));
+        let is_lua_ours = description.starts_with("FluAutoClicker:");
+
+        if !is_legacy_ours && !is_lua_ours {
             continue;
         }
 
         if let (Some(key), Some(mask)) = (key, modmask) {
-            triggers.push(bind_trigger(&mods_from_mask(mask), key));
+            let mods = mods_from_mask(mask);
+            let trigger = if use_lua || is_lua_ours {
+                lua_bind_trigger(&mods, key)
+            } else {
+                bind_trigger(&mods, key)
+            };
+            triggers.push(trigger);
         }
     }
 
@@ -589,4 +659,27 @@ fn event_socket_path() -> Option<PathBuf> {
     }
 
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lua_bind_trigger_formats_mods_and_key() {
+        assert_eq!(lua_bind_trigger("", "F6"), "F6");
+        assert_eq!(lua_bind_trigger("CTRL", "P"), "CTRL + P");
+        assert_eq!(
+            lua_bind_trigger("SHIFT CTRL", "BackSpace"),
+            "SHIFT + CTRL + BackSpace"
+        );
+    }
+
+    #[test]
+    fn escape_lua_string_escapes_quotes_and_backslashes() {
+        assert_eq!(
+            escape_lua_string(r#"Flu"Auto\Clicker"#),
+            r#"Flu\"Auto\\Clicker"#
+        );
+    }
 }
