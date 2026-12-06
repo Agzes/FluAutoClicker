@@ -195,60 +195,48 @@ impl KeyboardModifier {
         keys
     }
 
-    pub fn has_ctrl(&self) -> bool {
-        matches!(
-            self,
-            KeyboardModifier::Ctrl
-                | KeyboardModifier::CtrlShift
-                | KeyboardModifier::CtrlAlt
-                | KeyboardModifier::CtrlWin
-                | KeyboardModifier::CtrlShiftAlt
-                | KeyboardModifier::CtrlShiftWin
-                | KeyboardModifier::CtrlAltWin
-                | KeyboardModifier::CtrlShiftAltWin
-        )
+    const CTRL_BIT: u8 = 1 << 0;
+    const SHIFT_BIT: u8 = 1 << 1;
+    const ALT_BIT: u8 = 1 << 2;
+    const WIN_BIT: u8 = 1 << 3;
+
+    const fn modifier_bits(&self) -> u8 {
+        match self {
+            KeyboardModifier::None => 0,
+            KeyboardModifier::Ctrl => Self::CTRL_BIT,
+            KeyboardModifier::Shift => Self::SHIFT_BIT,
+            KeyboardModifier::Alt => Self::ALT_BIT,
+            KeyboardModifier::Win => Self::WIN_BIT,
+            KeyboardModifier::CtrlShift => Self::CTRL_BIT | Self::SHIFT_BIT,
+            KeyboardModifier::CtrlAlt => Self::CTRL_BIT | Self::ALT_BIT,
+            KeyboardModifier::CtrlWin => Self::CTRL_BIT | Self::WIN_BIT,
+            KeyboardModifier::ShiftAlt => Self::SHIFT_BIT | Self::ALT_BIT,
+            KeyboardModifier::ShiftWin => Self::SHIFT_BIT | Self::WIN_BIT,
+            KeyboardModifier::AltWin => Self::ALT_BIT | Self::WIN_BIT,
+            KeyboardModifier::CtrlShiftAlt => Self::CTRL_BIT | Self::SHIFT_BIT | Self::ALT_BIT,
+            KeyboardModifier::CtrlShiftWin => Self::CTRL_BIT | Self::SHIFT_BIT | Self::WIN_BIT,
+            KeyboardModifier::CtrlAltWin => Self::CTRL_BIT | Self::ALT_BIT | Self::WIN_BIT,
+            KeyboardModifier::ShiftAltWin => Self::SHIFT_BIT | Self::ALT_BIT | Self::WIN_BIT,
+            KeyboardModifier::CtrlShiftAltWin => {
+                Self::CTRL_BIT | Self::SHIFT_BIT | Self::ALT_BIT | Self::WIN_BIT
+            }
+        }
     }
 
-    pub fn has_alt(&self) -> bool {
-        matches!(
-            self,
-            KeyboardModifier::Alt
-                | KeyboardModifier::CtrlAlt
-                | KeyboardModifier::ShiftAlt
-                | KeyboardModifier::AltWin
-                | KeyboardModifier::CtrlShiftAlt
-                | KeyboardModifier::CtrlAltWin
-                | KeyboardModifier::ShiftAltWin
-                | KeyboardModifier::CtrlShiftAltWin
-        )
+    pub const fn has_ctrl(&self) -> bool {
+        self.modifier_bits() & Self::CTRL_BIT != 0
     }
 
-    pub fn has_shift(&self) -> bool {
-        matches!(
-            self,
-            KeyboardModifier::Shift
-                | KeyboardModifier::CtrlShift
-                | KeyboardModifier::ShiftAlt
-                | KeyboardModifier::ShiftWin
-                | KeyboardModifier::CtrlShiftAlt
-                | KeyboardModifier::CtrlShiftWin
-                | KeyboardModifier::ShiftAltWin
-                | KeyboardModifier::CtrlShiftAltWin
-        )
+    pub const fn has_alt(&self) -> bool {
+        self.modifier_bits() & Self::ALT_BIT != 0
     }
 
-    pub fn has_win(&self) -> bool {
-        matches!(
-            self,
-            KeyboardModifier::Win
-                | KeyboardModifier::CtrlWin
-                | KeyboardModifier::ShiftWin
-                | KeyboardModifier::AltWin
-                | KeyboardModifier::CtrlShiftWin
-                | KeyboardModifier::CtrlAltWin
-                | KeyboardModifier::ShiftAltWin
-                | KeyboardModifier::CtrlShiftAltWin
-        )
+    pub const fn has_shift(&self) -> bool {
+        self.modifier_bits() & Self::SHIFT_BIT != 0
+    }
+
+    pub const fn has_win(&self) -> bool {
+        self.modifier_bits() & Self::WIN_BIT != 0
     }
 
     pub fn from_str(s: &str) -> Self {

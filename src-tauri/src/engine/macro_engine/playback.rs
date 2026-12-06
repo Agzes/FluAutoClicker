@@ -251,8 +251,7 @@ struct LinuxPlaybackBackend {
 impl LinuxPlaybackBackend {
     fn new() -> Result<Self, String> {
         let mouse = crate::engine::uinput::setup_uinput().ok_or_else(uinput_error)?;
-        let keyboard =
-            crate::engine::keyboard_uinput::setup_keyboard_uinput().ok_or_else(uinput_error)?;
+        let keyboard = crate::engine::uinput::setup_keyboard_uinput().ok_or_else(uinput_error)?;
 
         Ok(Self { mouse, keyboard })
     }

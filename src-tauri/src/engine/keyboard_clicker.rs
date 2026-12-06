@@ -508,7 +508,7 @@ pub async fn keyboard_clicker_task(state: Arc<AppState>, app: AppHandle) {
                 } else {
                     drop(device_guard);
                     let mut dg = state.keyboard_uinput_device.lock().await;
-                    *dg = crate::engine::keyboard_uinput::setup_keyboard_uinput();
+                    *dg = crate::engine::uinput::setup_keyboard_uinput();
                     if let Some(ref mut device) = *dg {
                         perform_keyboard_press(device, &state).await;
                     }

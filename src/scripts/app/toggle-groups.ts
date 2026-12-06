@@ -1,4 +1,5 @@
 import { createSlideIndicator, updateIndicator } from "../utils";
+import { onAppEvent } from "../event-bus";
 import { initTabs } from "../ui";
 
 type ExpandableConfig = {
@@ -90,8 +91,8 @@ function initSlidableRows() {
 
 export function initTabAndToggleUi() {
     window.addEventListener("resize", updateAllIndicators);
-    window.addEventListener("flu-mode-tabs-layout", updateAllIndicators);
-    window.addEventListener("settings-applied", updateAllIndicators);
+    onAppEvent("flu-mode-tabs-layout", updateAllIndicators);
+    onAppEvent("settings-applied", updateAllIndicators);
     document.fonts?.ready.then(updateAllIndicators);
 
     requestAnimationFrame(() => {

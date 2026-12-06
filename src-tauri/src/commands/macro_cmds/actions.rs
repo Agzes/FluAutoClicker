@@ -1,0 +1,591 @@
+use std::collections::{HashMap, HashSet};
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
+use tauri::State;
+
+use super::super::{clamp_u32, MAX_MACRO_ACTION_DURATION_MS, MIN_MACRO_ACTION_DURATION_MS};
+use crate::engine::macro_engine::storage;
+use crate::engine::macro_engine::types::{
+    MacroAction, MacroActionConfig, MacroKeyboardAction, MacroMouseAction, MacroMouseButton,
+    MacroMoveStyle, MacroPlayerState, MacroRepeatMode,
+};
+use crate::engine::state::AppState;
+
+pub(super) fn sanitize_macro_action_config(config: &mut MacroActionConfig) {
+    match config {
+        MacroActionConfig::Mouse {
+            clicks,
+            action: MacroMouseAction::Hold { duration_ms },
+            ..
+        } => {
+            *clicks = (*clicks).clamp(1, 3);
+            *duration_ms = clamp_u32(
+                *duration_ms,
+                MIN_MACRO_ACTION_DURATION_MS,
+                MAX_MACRO_ACTION_DURATION_MS,
+            );
+        }
+        MacroActionConfig::Mouse { clicks, .. } => {
+            *clicks = (*clicks).clamp(1, 3);
+        }
+        MacroActionConfig::Keyboard {
+            action: MacroKeyboardAction::Hold { duration_ms },
+            ..
+        } => {
+            *duration_ms = clamp_u32(
+                *duration_ms,
+                MIN_MACRO_ACTION_DURATION_MS,
+                MAX_MACRO_ACTION_DURATION_MS,
+            );
+        }
+        MacroActionConfig::Move {
+            style:
+                MacroMoveStyle::Linear { duration_ms } | MacroMoveStyle::Smooth { duration_ms, .. },
+            ..
+        } => {
+            *duration_ms = clamp_u32(
+                *duration_ms,
+                MIN_MACRO_ACTION_DURATION_MS,
+                MAX_MACRO_ACTION_DURATION_MS,
+            );
+        }
+        MacroActionConfig::Sleep { duration_ms } => {
+            *duration_ms = clamp_u32(
+                *duration_ms,
+                MIN_MACRO_ACTION_DURATION_MS,
+                MAX_MACRO_ACTION_DURATION_MS,
+            );
+        }
+        _ => {}
+    }
+}
+
+#[tauri::command]
+pub async fn add_macro_action(
+    state: State<'_, Arc<AppState>>,
+    action_json: String,
+) -> Result<(), String> {
+    let mut config: MacroActionConfig =
+        serde_json::from_str(&action_json).map_err(|e| format!("Failed to parse action: {}", e))?;
+    sanitize_macro_action_config(&mut config);
+
+    let id = state
+        .macro_engine
+        .action_id_counter
+        .fetch_add(1, Ordering::SeqCst);
+
+    let action = MacroAction {
+        id,
+        timestamp_ms: 0,
+        config,
+    };
+
+    let mut actions = state.macro_engine.actions.lock().await;
+    if actions.len() >= crate::engine::macro_engine::state::MAX_MACRO_ACTIONS {
+        return Err(format!(
+            "Macro cannot contain more than {} actions.",
+            crate::engine::macro_engine::state::MAX_MACRO_ACTIONS
+        ));
+    }
+    actions.push(action);
+
+    drop(actions);
+
+    let actions_clone = state.macro_engine.actions.lock().await.clone();
+    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
+    let recording_options = state.macro_engine.recording_options.lock().await.clone();
+    tokio::spawn(async move {
+        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn update_macro_action(
+    state: State<'_, Arc<AppState>>,
+    action_id: u64,
+    action_json: String,
+) -> Result<(), String> {
+    let mut config: MacroActionConfig =
+        serde_json::from_str(&action_json).map_err(|e| format!("Failed to parse action: {}", e))?;
+    sanitize_macro_action_config(&mut config);
+
+    let mut actions = state.macro_engine.actions.lock().await;
+    if let Some(action) = actions.iter_mut().find(|a| a.id == action_id) {
+        action.config = config;
+    } else {
+        return Err("Action not found".to_string());
+    }
+    drop(actions);
+
+    let actions_clone = state.macro_engine.actions.lock().await.clone();
+    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
+    let recording_options = state.macro_engine.recording_options.lock().await.clone();
+    tokio::spawn(async move {
+        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn remove_macro_action(
+    state: State<'_, Arc<AppState>>,
+    action_id: u64,
+) -> Result<(), String> {
+    let mut actions = state.macro_engine.actions.lock().await;
+    actions.retain(|a| a.id != action_id);
+    drop(actions);
+
+    let actions_clone = state.macro_engine.actions.lock().await.clone();
+    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
+    let recording_options = state.macro_engine.recording_options.lock().await.clone();
+    tokio::spawn(async move {
+        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn duplicate_macro_action(
+    state: State<'_, Arc<AppState>>,
+    action_id: u64,
+) -> Result<(), String> {
+    let mut actions = state.macro_engine.actions.lock().await;
+    if actions.len() >= crate::engine::macro_engine::state::MAX_MACRO_ACTIONS {
+        return Err(format!(
+            "Macro cannot contain more than {} actions.",
+            crate::engine::macro_engine::state::MAX_MACRO_ACTIONS
+        ));
+    }
+    let Some(index) = actions.iter().position(|action| action.id == action_id) else {
+        return Err("Macro action was not found.".to_string());
+    };
+
+    let id = state
+        .macro_engine
+        .action_id_counter
+        .fetch_add(1, Ordering::SeqCst);
+    let mut duplicated = actions[index].clone();
+    duplicated.id = id;
+    actions.insert(index + 1, duplicated);
+    drop(actions);
+
+    let actions_clone = state.macro_engine.actions.lock().await.clone();
+    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
+    let recording_options = state.macro_engine.recording_options.lock().await.clone();
+    tokio::spawn(async move {
+        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn export_macro_actions(
+    state: State<'_, Arc<AppState>>,
+    action_ids: Vec<u64>,
+) -> Result<Vec<String>, String> {
+    if action_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let ids: HashSet<u64> = action_ids.into_iter().collect();
+    let actions = state.macro_engine.actions.lock().await;
+    let mut exported = Vec::new();
+    for action in actions.iter().filter(|action| ids.contains(&action.id)) {
+        let json = serde_json::to_string(&action.config)
+            .map_err(|e| format!("Failed to export macro action: {}", e))?;
+        exported.push(json);
+    }
+    Ok(exported)
+}
+
+#[tauri::command]
+pub async fn add_macro_actions(
+    state: State<'_, Arc<AppState>>,
+    action_jsons: Vec<String>,
+    after_id: Option<u64>,
+) -> Result<Vec<u64>, String> {
+    if action_jsons.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let mut configs = Vec::with_capacity(action_jsons.len());
+    for action_json in action_jsons {
+        let mut config: MacroActionConfig = serde_json::from_str(&action_json)
+            .map_err(|e| format!("Failed to parse action: {}", e))?;
+        sanitize_macro_action_config(&mut config);
+        configs.push(config);
+    }
+
+    let mut actions = state.macro_engine.actions.lock().await;
+    if actions.len() + configs.len() > crate::engine::macro_engine::state::MAX_MACRO_ACTIONS {
+        return Err(format!(
+            "Macro cannot contain more than {} actions.",
+            crate::engine::macro_engine::state::MAX_MACRO_ACTIONS
+        ));
+    }
+
+    let insert_at = after_id
+        .and_then(|id| actions.iter().position(|action| action.id == id))
+        .map(|index| index + 1)
+        .unwrap_or(actions.len());
+
+    let mut new_ids = Vec::with_capacity(configs.len());
+    let new_actions: Vec<MacroAction> = configs
+        .into_iter()
+        .map(|config| {
+            let id = state
+                .macro_engine
+                .action_id_counter
+                .fetch_add(1, Ordering::SeqCst);
+            new_ids.push(id);
+            MacroAction {
+                id,
+                timestamp_ms: 0,
+                config,
+            }
+        })
+        .collect();
+    actions.splice(insert_at..insert_at, new_actions);
+    drop(actions);
+
+    let actions_clone = state.macro_engine.actions.lock().await.clone();
+    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
+    let recording_options = state.macro_engine.recording_options.lock().await.clone();
+    tokio::spawn(async move {
+        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
+    });
+
+    Ok(new_ids)
+}
+
+#[tauri::command]
+pub async fn remove_macro_actions(
+    state: State<'_, Arc<AppState>>,
+    action_ids: Vec<u64>,
+) -> Result<(), String> {
+    if action_ids.is_empty() {
+        return Ok(());
+    }
+
+    let ids: HashSet<u64> = action_ids.into_iter().collect();
+    let mut actions = state.macro_engine.actions.lock().await;
+    actions.retain(|action| !ids.contains(&action.id));
+    drop(actions);
+
+    let actions_clone = state.macro_engine.actions.lock().await.clone();
+    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
+    let recording_options = state.macro_engine.recording_options.lock().await.clone();
+    tokio::spawn(async move {
+        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn duplicate_macro_actions(
+    state: State<'_, Arc<AppState>>,
+    action_ids: Vec<u64>,
+) -> Result<Vec<u64>, String> {
+    if action_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let ids: HashSet<u64> = action_ids.into_iter().collect();
+    let mut actions = state.macro_engine.actions.lock().await;
+    let selected_count = actions
+        .iter()
+        .filter(|action| ids.contains(&action.id))
+        .count();
+    if actions.len() + selected_count > crate::engine::macro_engine::state::MAX_MACRO_ACTIONS {
+        return Err(format!(
+            "Macro cannot contain more than {} actions.",
+            crate::engine::macro_engine::state::MAX_MACRO_ACTIONS
+        ));
+    }
+
+    let mut next_actions = Vec::with_capacity(actions.len() + selected_count);
+    let mut new_ids = Vec::with_capacity(selected_count);
+    for action in actions.drain(..) {
+        let selected = ids.contains(&action.id);
+        next_actions.push(action.clone());
+        if selected {
+            let id = state
+                .macro_engine
+                .action_id_counter
+                .fetch_add(1, Ordering::SeqCst);
+            let mut duplicated = action;
+            duplicated.id = id;
+            next_actions.push(duplicated);
+            new_ids.push(id);
+        }
+    }
+    *actions = next_actions;
+    drop(actions);
+
+    let actions_clone = state.macro_engine.actions.lock().await.clone();
+    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
+    let recording_options = state.macro_engine.recording_options.lock().await.clone();
+    tokio::spawn(async move {
+        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
+    });
+
+    Ok(new_ids)
+}
+
+#[tauri::command]
+pub async fn reorder_macro_actions(
+    state: State<'_, Arc<AppState>>,
+    action_ids: Vec<u64>,
+) -> Result<(), String> {
+    let mut actions = state.macro_engine.actions.lock().await;
+
+    if action_ids.len() != actions.len() {
+        return Err("Macro action list changed. Refresh and try again.".to_string());
+    }
+
+    let existing_ids: HashSet<u64> = actions.iter().map(|action| action.id).collect();
+    let requested_ids: HashSet<u64> = action_ids.iter().copied().collect();
+
+    if requested_ids.len() != action_ids.len() || requested_ids != existing_ids {
+        return Err("Macro action order does not match the current action list.".to_string());
+    }
+
+    let mut actions_by_id: HashMap<u64, MacroAction> = actions
+        .drain(..)
+        .map(|action| (action.id, action))
+        .collect();
+
+    *actions = action_ids
+        .into_iter()
+        .filter_map(|id| actions_by_id.remove(&id))
+        .collect();
+
+    drop(actions);
+
+    let actions_clone = state.macro_engine.actions.lock().await.clone();
+    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
+    let recording_options = state.macro_engine.recording_options.lock().await.clone();
+    tokio::spawn(async move {
+        let _ = storage::save_macro(&actions_clone, &repeat_mode, &recording_options).await;
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn clear_macros(state: State<'_, Arc<AppState>>) -> Result<(), String> {
+    let mut actions = state.macro_engine.actions.lock().await;
+    actions.clear();
+    drop(actions);
+
+    *state.macro_engine.player_state.lock().await = MacroPlayerState::Stopped;
+    state
+        .macro_engine
+        .cancel_playback
+        .store(true, Ordering::SeqCst);
+    state
+        .macro_engine
+        .recording_active
+        .store(false, Ordering::SeqCst);
+    if let Ok(mut context) = state.macro_engine.recording_context.lock() {
+        context.reset(None);
+    }
+
+    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
+    let recording_options = state.macro_engine.recording_options.lock().await.clone();
+    storage::save_macro(&[], &repeat_mode, &recording_options).await?;
+
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn load_macro(state: State<'_, Arc<AppState>>) -> Result<serde_json::Value, String> {
+    let (actions, repeat_mode, recording_options) = storage::load_macro().await?;
+
+    let mut state_actions = state.macro_engine.actions.lock().await;
+    *state_actions = actions.clone();
+    drop(state_actions);
+
+    let mut state_repeat_mode = state.macro_engine.repeat_mode.lock().await;
+    *state_repeat_mode = repeat_mode.clone();
+    drop(state_repeat_mode);
+
+    let mut state_recording_options = state.macro_engine.recording_options.lock().await;
+    *state_recording_options = recording_options;
+    drop(state_recording_options);
+
+    let max_id = actions.iter().map(|a| a.id).max().unwrap_or(0);
+    state
+        .macro_engine
+        .action_id_counter
+        .store(max_id + 1, Ordering::SeqCst);
+
+    Ok(serde_json::json!({
+        "actions": actions.len(),
+        "repeat_mode": match repeat_mode {
+            MacroRepeatMode::Infinite => "infinite".to_string(),
+            MacroRepeatMode::FiniteTimes { count } => format!("finite_times_{}", count),
+            MacroRepeatMode::FiniteSeconds { duration_ms } => format!("finite_seconds_{}", duration_ms),
+        }
+    }))
+}
+
+#[tauri::command]
+pub async fn save_macro_cmd(state: State<'_, Arc<AppState>>) -> Result<(), String> {
+    let actions = state.macro_engine.actions.lock().await.clone();
+    let repeat_mode = state.macro_engine.repeat_mode.lock().await.clone();
+    let recording_options = state.macro_engine.recording_options.lock().await.clone();
+
+    storage::save_macro(&actions, &repeat_mode, &recording_options).await
+}
+
+#[tauri::command]
+pub async fn get_macro_actions(
+    state: State<'_, Arc<AppState>>,
+) -> Result<Vec<serde_json::Value>, String> {
+    let actions = state.macro_engine.actions.lock().await.clone();
+
+    let result: Vec<serde_json::Value> = actions.iter().map(|action| {
+        serde_json::json!({
+            "id": action.id,
+            "timestamp_ms": action.timestamp_ms,
+            "config": match &action.config {
+                MacroActionConfig::Mouse { button, action: mouse_action, position, clicks } => {
+                    serde_json::json!({
+                        "type": "mouse",
+                        "button": match button {
+                            MacroMouseButton::Left => "left",
+                            MacroMouseButton::Middle => "middle",
+                            MacroMouseButton::Right => "right",
+                            MacroMouseButton::Front => "front",
+                            MacroMouseButton::Back => "back",
+                        },
+                        "action": match mouse_action {
+                            MacroMouseAction::Press => "press".to_string(),
+                            MacroMouseAction::Hold { duration_ms } => format!("hold_{}", duration_ms),
+                            MacroMouseAction::Down => "down".to_string(),
+                            MacroMouseAction::Up => "up".to_string(),
+                        },
+                        "position": position.map(|(x, y)| format!("{},{}", x, y)),
+                        "clicks": *clicks,
+                    })
+                }
+                MacroActionConfig::Move { x, y, style } => {
+                    serde_json::json!({
+                        "type": "move",
+                        "x": x,
+                        "y": y,
+                        "style": match style {
+                            MacroMoveStyle::Instant => "instant".to_string(),
+                            MacroMoveStyle::Linear { duration_ms } => format!("linear_{}", duration_ms),
+                            MacroMoveStyle::Smooth { path, duration_ms } => {
+                                format!("smooth_{}_{}", duration_ms, path.len())
+                            }
+                        },
+                    })
+                }
+                MacroActionConfig::Keyboard { key, text, modifiers, action } => {
+                    serde_json::json!({
+                        "type": "keyboard",
+                        "key": key,
+                        "text": text,
+                        "modifiers": modifiers.join("+"),
+                        "action": match action {
+                            MacroKeyboardAction::Press => "press".to_string(),
+                            MacroKeyboardAction::Hold { duration_ms } => format!("hold_{}", duration_ms),
+                            MacroKeyboardAction::Down => "down".to_string(),
+                            MacroKeyboardAction::Up => "up".to_string(),
+                        },
+                    })
+                }
+                MacroActionConfig::Sleep { duration_ms } => {
+                    serde_json::json!({
+                        "type": "sleep",
+                        "duration_ms": duration_ms,
+                    })
+                }
+                MacroActionConfig::Scroll { clicks } => {
+                    serde_json::json!({
+                        "type": "scroll",
+                        "clicks": clicks,
+                    })
+                }
+                MacroActionConfig::RawMove { points } => {
+                    let duration_ms = points
+                        .first()
+                        .and_then(|first| points.last().map(|last| (last.2.saturating_sub(first.2)) as u32))
+                        .unwrap_or(0);
+                    serde_json::json!({
+                        "type": "raw_move",
+                        "points": points.len(),
+                        "duration_ms": duration_ms,
+                        "start": points.first().map(|(x, y, _)| format!("{}, {}", x, y)),
+                        "end": points.last().map(|(x, y, _)| format!("{}, {}", x, y)),
+                    })
+                }
+            }
+        })
+    }).collect();
+
+    Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::super::clamp_u64;
+    use super::*;
+    use crate::engine::config_store::{
+        MAX_CPS, MAX_MACRO_REPEAT_DURATION_MS, MIN_CPS, MIN_MACRO_REPEAT_DURATION_MS,
+    };
+
+    #[test]
+    fn numeric_clamps_keep_values_in_runtime_ranges() {
+        assert_eq!(clamp_u32(0, MIN_CPS, MAX_CPS), MIN_CPS);
+        assert_eq!(clamp_u32(u32::MAX, MIN_CPS, MAX_CPS), MAX_CPS);
+        assert_eq!(
+            clamp_u64(
+                u64::MAX,
+                MIN_MACRO_REPEAT_DURATION_MS,
+                MAX_MACRO_REPEAT_DURATION_MS,
+            ),
+            MAX_MACRO_REPEAT_DURATION_MS
+        );
+    }
+
+    #[test]
+    fn macro_action_sanitizer_clamps_embedded_durations() {
+        let mut action = MacroActionConfig::Sleep { duration_ms: 0 };
+        sanitize_macro_action_config(&mut action);
+        assert!(matches!(
+            action,
+            MacroActionConfig::Sleep {
+                duration_ms: MIN_MACRO_ACTION_DURATION_MS
+            }
+        ));
+
+        let mut action = MacroActionConfig::Keyboard {
+            key: "A".to_string(),
+            text: None,
+            modifiers: Vec::new(),
+            action: MacroKeyboardAction::Hold {
+                duration_ms: u32::MAX,
+            },
+        };
+        sanitize_macro_action_config(&mut action);
+        assert!(matches!(
+            action,
+            MacroActionConfig::Keyboard {
+                action: MacroKeyboardAction::Hold {
+                    duration_ms: MAX_MACRO_ACTION_DURATION_MS
+                },
+                ..
+            }
+        ));
+    }
+}

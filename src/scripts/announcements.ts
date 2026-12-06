@@ -6,6 +6,7 @@ import {
     removeNotificationByDedupeKey,
     ToastKind,
 } from "./notifications";
+import { compareVersions } from "./semver";
 
 const ANNOUNCEMENT_URL =
     "https://raw.githubusercontent.com/Agzes/FluAutoClicker/next/docs/updates/announcement.json";
@@ -86,51 +87,6 @@ function getActiveChannel(): "latest" | "nightly" {
     } catch {
         return "latest";
     }
-}
-
-function parseSemver(raw: string): [number, number, number, string] | null {
-    const clean = raw.trim().replace(/^v/i, "");
-    const [core, pre = ""] = clean.split("-", 2);
-    const parts = core.split(".").map((n) => Number.parseInt(n, 10));
-    if (parts.length < 2 || parts.some((n) => Number.isNaN(n))) return null;
-    return [parts[0] || 0, parts[1] || 0, parts[2] || 0, pre];
-}
-
-function comparePrerelease(a: string, b: string): number {
-    if (a === b) return 0;
-    if (!a) return 1;
-    if (!b) return -1;
-    const pa = a.split(".");
-    const pb = b.split(".");
-    const len = Math.max(pa.length, pb.length);
-    for (let i = 0; i < len; i += 1) {
-        const sa = pa[i];
-        const sb = pb[i];
-        if (sa === undefined) return -1;
-        if (sb === undefined) return 1;
-        const na = /^\d+$/.test(sa) ? Number.parseInt(sa, 10) : null;
-        const nb = /^\d+$/.test(sb) ? Number.parseInt(sb, 10) : null;
-        if (na !== null && nb !== null) {
-            if (na !== nb) return na > nb ? 1 : -1;
-        } else if (na !== null) {
-            return -1;
-        } else if (nb !== null) {
-            return 1;
-        } else if (sa !== sb) {
-            return sa > sb ? 1 : -1;
-        }
-    }
-    return 0;
-}
-
-function compareVersions(a: string, b: string): number {
-    const pa = parseSemver(a);
-    const pb = parseSemver(b);
-    if (!pa || !pb) return 0;
-    for (let i = 0; i < 3; i += 1) {
-        if (pa[i] !== pb[i]) return (pa[i] as number) > (pb[i] as number) ? 1 : -1;
-    }
-    return comparePrerelease(pa[3], pb[3]);
 }
 
 function getDismissedIds(): Set<string> {

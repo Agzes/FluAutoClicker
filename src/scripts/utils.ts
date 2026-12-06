@@ -1,6 +1,10 @@
 import { safeInvoke } from "./invoke";
 import { t } from "./i18n";
 
+export function qs<T extends HTMLElement = HTMLElement>(id: string): T | null {
+    return document.getElementById(id) as T | null;
+}
+
 let slideResizeObserver: ResizeObserver | null = null;
 const observedSlideContainers = new WeakSet<Element>();
 

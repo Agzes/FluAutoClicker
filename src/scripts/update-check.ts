@@ -3,6 +3,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { openDrawer } from "./drawer";
 import { emitSettingsChanged, persistCurrentSettings } from "./settings-persistence";
 import { t, getLanguage } from "./i18n";
+import { compareVersions, normalizeVersion } from "./semver";
 import { updateIndicator } from "./utils";
 
 type UpdateChannel = "latest" | "nightly";
@@ -66,78 +67,6 @@ let activeCheckSerial = 0;
 let autoCheckTimer: number | null = null;
 
 type FrontendState = Record<string, unknown>;
-
-function normalizeVersion(version: string): string {
-    return version.trim().replace(/^v/i, "");
-}
-
-function parseVersion(version: string) {
-    const [coreAndPre] = normalizeVersion(version).split("+");
-    const [core, prerelease = ""] = coreAndPre.split("-", 2);
-
-    return {
-        core: core.split(".").map((part) => {
-            const parsed = Number.parseInt(part, 10);
-            return Number.isFinite(parsed) ? parsed : 0;
-        }),
-        prerelease,
-    };
-}
-
-function comparePrerelease(left: string, right: string): number {
-    if (!left && !right) return 0;
-    if (!left) return 1;
-    if (!right) return -1;
-
-    const leftParts = left.split(".");
-    const rightParts = right.split(".");
-    const maxLength = Math.max(leftParts.length, rightParts.length);
-
-    for (let index = 0; index < maxLength; index += 1) {
-        const leftPart = leftParts[index];
-        const rightPart = rightParts[index];
-
-        if (leftPart === rightPart) continue;
-        if (leftPart === undefined) return -1;
-        if (rightPart === undefined) return 1;
-
-        const leftNumber = Number.parseInt(leftPart, 10);
-        const rightNumber = Number.parseInt(rightPart, 10);
-        const leftIsNumber = String(leftNumber) === leftPart;
-        const rightIsNumber = String(rightNumber) === rightPart;
-
-        if (leftIsNumber && rightIsNumber) {
-            return leftNumber === rightNumber
-                ? 0
-                : leftNumber > rightNumber
-                  ? 1
-                  : -1;
-        }
-
-        if (leftIsNumber) return -1;
-        if (rightIsNumber) return 1;
-
-        return leftPart.localeCompare(rightPart);
-    }
-
-    return 0;
-}
-
-function compareVersions(left: string, right: string): number {
-    const parsedLeft = parseVersion(left);
-    const parsedRight = parseVersion(right);
-    const maxLength = Math.max(parsedLeft.core.length, parsedRight.core.length);
-
-    for (let index = 0; index < maxLength; index += 1) {
-        const leftPart = parsedLeft.core[index] ?? 0;
-        const rightPart = parsedRight.core[index] ?? 0;
-
-        if (leftPart === rightPart) continue;
-        return leftPart > rightPart ? 1 : -1;
-    }
-
-    return comparePrerelease(parsedLeft.prerelease, parsedRight.prerelease);
-}
 
 function releaseUrl(manifest?: UpdateManifest | null): string {
     const remoteUrl = manifest?.github_url?.trim();

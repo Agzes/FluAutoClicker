@@ -1233,7 +1233,7 @@ pub fn run() {
                     warn!("Run 'sudo chmod 666 /dev/uinput' or configure udev rules");
                 }
 
-                if let Some(kb_device) = crate::engine::keyboard_uinput::setup_keyboard_uinput() {
+                if let Some(kb_device) = crate::engine::uinput::setup_keyboard_uinput() {
                     let mut kb_device_guard = state.keyboard_uinput_device.blocking_lock();
                     *kb_device_guard = Some(kb_device);
                     info!("Virtual keyboard device initialized");
