@@ -70,6 +70,9 @@ pub async fn start_macro_recording(
     state: State<'_, Arc<AppState>>,
     app: AppHandle,
 ) -> Result<(), String> {
+    if state.is_running.load(Ordering::SeqCst) || state.kb_is_running.load(Ordering::SeqCst) {
+        return Err("Stop the active clicker before recording a macro.".to_string());
+    }
     crate::engine::macro_engine::recording::start_recording(&state.macro_engine, app).await
 }
 

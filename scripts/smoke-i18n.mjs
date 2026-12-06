@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { cwd } from "node:process";
 
 const langDir = resolve(cwd(), "src/lang");
@@ -32,6 +32,12 @@ if (emptyRefKeys.length) {
   failed = true;
 }
 
+function extractPlaceholders(value) {
+  if (typeof value !== "string") return [];
+  const matches = value.match(/\{[a-zA-Z0-9_]+\}/g);
+  return matches ? [...new Set(matches)].sort() : [];
+}
+
 for (const file of files) {
   const dict = dicts[file];
   const keys = Object.keys(dict).sort();
@@ -52,6 +58,44 @@ for (const file of files) {
     console.error(`FAIL: ${file} has extra keys not in en.json: ${extra.join(", ")}`);
     failed = true;
   }
+
+  for (const key of refKeys) {
+    if (!(key in dict)) continue;
+    const expected = extractPlaceholders(ref[key]);
+    const actual = extractPlaceholders(dict[key]);
+    if (expected.join(",") !== actual.join(",")) {
+      console.error(
+        `FAIL: ${file} key "${key}" placeholder mismatch: expected [${expected.join(", ")}], got [${actual.join(", ")}]`,
+      );
+      failed = true;
+    }
+  }
+}
+
+function collectUsedKeys(dir, out) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      collectUsedKeys(full, out);
+      continue;
+    }
+    if (!/\.(ts|html)$/.test(entry.name)) continue;
+    const text = readFileSync(full, "utf8");
+    for (const match of text.matchAll(/\bt\(\s*"([a-zA-Z0-9_.-]+)"/g)) {
+      out.add(match[1]);
+    }
+    for (const match of text.matchAll(/data-i18n(?:-[a-z]+)?="([a-zA-Z0-9_.-]+)"/g)) {
+      out.add(match[1]);
+    }
+  }
+}
+
+const usedKeys = new Set();
+collectUsedKeys(resolve(cwd(), "src"), usedKeys);
+const missingFromRef = [...usedKeys].filter((k) => !(k in ref)).sort();
+if (missingFromRef.length) {
+  console.error(`FAIL: keys used in src/ missing from en.json: ${missingFromRef.join(", ")}`);
+  failed = true;
 }
 
 if (failed) {

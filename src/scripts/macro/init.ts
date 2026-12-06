@@ -41,7 +41,35 @@ function initRecordButton(recordButton: HTMLElement | null) {
         return;
     }
 
+    let stoppedOnPointerDown = false;
+
+    recordButton.addEventListener("pointerdown", () => {
+        if (!recordButton.classList.contains("active")) {
+            return;
+        }
+        stoppedOnPointerDown = true;
+        void invoke("stop_macro_recording")
+            .then(() => {
+                notify(
+                    t("macro.recording_stopped", "Macro recording stopped"),
+                    "info",
+                    1800,
+                );
+            })
+            .catch((error) => {
+                notify(
+                    error instanceof Error ? error.message : String(error),
+                    "error",
+                    3200,
+                );
+            });
+    });
+
     recordButton.addEventListener("click", async () => {
+        if (stoppedOnPointerDown) {
+            stoppedOnPointerDown = false;
+            return;
+        }
         if (!macroState.capabilities.recording_supported) {
             notify(
                 macroState.capabilities.recording_reason ||

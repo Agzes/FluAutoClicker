@@ -55,4 +55,20 @@ export function initNativeShellGuards() {
 
     window.addEventListener("dragover", (event) => event.preventDefault(), true);
     window.addEventListener("drop", (event) => event.preventDefault(), true);
+
+    window.addEventListener(
+        "click",
+        (event) => {
+            const target = event.target as HTMLElement | null;
+            const anchor = target?.closest<HTMLAnchorElement>("a[href]");
+            if (!anchor) return;
+            const href = anchor.getAttribute("href")?.trim() || "";
+            if (!href.startsWith("#")) {
+                event.preventDefault();
+            }
+        },
+        true
+    );
+
+    window.open = () => null;
 }

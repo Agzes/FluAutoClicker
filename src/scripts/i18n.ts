@@ -167,14 +167,34 @@ export function setLanguage(code: string): void {
   window.dispatchEvent(new CustomEvent("flu-language-changed", { detail: { language: langCode } }));
 }
 
+function detectSystemLanguage(): LangCode {
+  const candidates =
+    typeof navigator !== "undefined"
+      ? [...(navigator.languages ?? []), navigator.language].filter(Boolean)
+      : [];
+
+  for (const candidate of candidates) {
+    const normalized = candidate.trim().toLowerCase();
+    const base = normalized.split(/[-_]/)[0];
+    const matched = LANGUAGES.find(
+      (lang) => lang.code === normalized || lang.code === base,
+    );
+    if (matched) {
+      return matched.code;
+    }
+  }
+
+  return DEFAULT_LANG;
+}
+
 function setLanguageFromStorage(): void {
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored && LANGUAGES.some((l) => l.code === stored)) {
     currentLanguage = stored as LangCode;
     currentDict = getLangStrings(currentLanguage);
   } else {
-    currentLanguage = DEFAULT_LANG;
-    currentDict = getLangStrings(DEFAULT_LANG);
+    currentLanguage = detectSystemLanguage();
+    currentDict = getLangStrings(currentLanguage);
   }
 }
 

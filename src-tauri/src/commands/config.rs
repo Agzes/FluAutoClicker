@@ -9,6 +9,13 @@ use crate::engine::state::AppState;
 fn fonts_dir() -> std::path::PathBuf {
     dirs::config_dir()
         .unwrap_or_else(|| std::path::PathBuf::from("."))
+        .join("FluAutoClicker")
+        .join("fonts")
+}
+
+fn legacy_fonts_dir() -> std::path::PathBuf {
+    dirs::config_dir()
+        .unwrap_or_else(|| std::path::PathBuf::from("."))
         .join("fluautoclicker")
         .join("fonts")
 }
@@ -117,7 +124,12 @@ pub async fn save_font_file(name: String, data: String) -> Result<String, String
 #[tauri::command]
 pub async fn load_font_file(name: String) -> Result<String, String> {
     let name = validate_font_file_name(&name)?;
-    let path = fonts_dir().join(&name);
+    let primary = fonts_dir().join(&name);
+    let path = if tokio::fs::try_exists(&primary).await.unwrap_or(false) {
+        primary
+    } else {
+        legacy_fonts_dir().join(&name)
+    };
     let bytes = tokio::fs::read(&path)
         .await
         .map_err(|e| format!("Failed to read font: {e}"))?;
@@ -244,7 +256,26 @@ pub async fn import_app_config(
 
 #[tauri::command]
 pub async fn save_export_file(path: String, contents: String) -> Result<(), String> {
-    tokio::fs::write(path, contents)
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        return Err("Export path is empty.".to_string());
+    }
+    let parsed = std::path::Path::new(trimmed);
+    if parsed
+        .components()
+        .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return Err("Export path must not contain parent directory segments.".to_string());
+    }
+    let ext = parsed
+        .extension()
+        .and_then(|value| value.to_str())
+        .map(|value| value.to_ascii_lowercase())
+        .unwrap_or_default();
+    if ext != "json" && ext != "flumacro" {
+        return Err("Export file must use a .json or .flumacro extension.".to_string());
+    }
+    tokio::fs::write(parsed, contents)
         .await
         .map_err(|e| format!("Failed to save export file: {e}"))
 }
