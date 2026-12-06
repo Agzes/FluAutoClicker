@@ -785,6 +785,7 @@ pub(crate) async fn apply_config_to_state(state: &Arc<AppState>, config: &AppCon
         toggle_start_stop: config.hotkeys.toggle_start_stop.clone(),
         pick_position: config.hotkeys.pick_position.clone(),
         toggle_macro_recording: config.hotkeys.toggle_macro_recording.clone(),
+        panic_stop: config.hotkeys.panic_stop.clone(),
     };
 
     *state.macro_engine.actions.lock().await = config.macro_settings.actions.clone();
@@ -1009,6 +1010,16 @@ pub(crate) fn dispatch_hotkey(app: &AppHandle, action: HotkeyAction, pressed: bo
                 toggle_macro_recording_from_hotkey(app_handle, state).await;
             });
         }
+        HotkeyAction::PanicStop => {
+            if !pressed {
+                return;
+            }
+            let app_handle = app.clone();
+            let state = state.clone();
+            tauri::async_runtime::spawn(async move {
+                execute_panic_stop(&app_handle, &state).await;
+            });
+        }
     }
 }
 
@@ -1095,6 +1106,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             toggle_clicker,
             set_active_app_mode,
+            panic_stop,
             get_runtime_status,
             load_app_config,
             save_app_config,
@@ -1240,6 +1252,7 @@ pub fn run() {
                 toggle_start_stop: loaded_config.hotkeys.toggle_start_stop.clone(),
                 pick_position: loaded_config.hotkeys.pick_position.clone(),
                 toggle_macro_recording: loaded_config.hotkeys.toggle_macro_recording.clone(),
+                panic_stop: loaded_config.hotkeys.panic_stop.clone(),
             };
 
             #[cfg(target_os = "linux")]
@@ -1352,6 +1365,34 @@ fn install_panic_hook(state: Arc<AppState>) {
         error!("FluAutoClicker panic at {location}: {payload}");
         default_hook(info);
     }));
+}
+
+pub async fn execute_panic_stop(app: &AppHandle, state: &AppState) {
+    state.is_running.store(false, Ordering::SeqCst);
+    state.kb_is_running.store(false, Ordering::SeqCst);
+    state.is_jiggler_active.store(false, Ordering::SeqCst);
+    if state.macro_engine.recording_active.load(Ordering::SeqCst) {
+        let _ = crate::engine::macro_engine::recording::stop_recording(
+            &state.macro_engine,
+            app.clone(),
+        )
+        .await;
+    }
+    crate::engine::macro_engine::playback::stop_playback(&state.macro_engine, app.clone()).await;
+
+    let _ = app.emit("status-changed", serde_json::json!({ "running": false }));
+    let _ = app.emit(
+        "keyboard-status-changed",
+        serde_json::json!({ "running": false }),
+    );
+    let _ = app.emit(
+        "jiggler-status-changed",
+        serde_json::json!({ "running": false }),
+    );
+    refresh_tray_menu(app);
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.hide();
+    }
 }
 
 fn stop_all_engines_on_exit(state: &AppState) {

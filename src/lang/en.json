@@ -124,6 +124,8 @@
     "hotkey.pick_position_desc": "Capture the current cursor coordinates after a short delay",
     "hotkey.toggle_macro_recording": "Macro Record",
     "hotkey.toggle_macro_recording_desc": "Start or stop live macro recording",
+    "hotkey.panic_stop": "Panic Stop",
+    "hotkey.panic_stop_desc": "Stop all automation and hide the window immediately",
     "help.description": "Universal cross-platform automation for mouse, keyboard and macros with high-precision input emulation.",
     "help.updates": "Updates",
     "help.updates_desc": "Check for new releases and update status",

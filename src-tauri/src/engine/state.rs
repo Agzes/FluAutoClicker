@@ -115,6 +115,7 @@ pub struct RuntimeHotkeys {
     pub toggle_start_stop: String,
     pub pick_position: String,
     pub toggle_macro_recording: String,
+    pub panic_stop: String,
 }
 
 impl Default for RuntimeHotkeys {
@@ -123,6 +124,7 @@ impl Default for RuntimeHotkeys {
             toggle_start_stop: "F6".to_string(),
             pick_position: "Ctrl+P".to_string(),
             toggle_macro_recording: "Ctrl+Shift+R".to_string(),
+            panic_stop: "Ctrl+Shift+Backspace".to_string(),
         }
     }
 }
@@ -132,13 +134,15 @@ pub enum HotkeyAction {
     ToggleStartStop,
     PickPosition,
     ToggleMacroRecording,
+    PanicStop,
 }
 
 impl HotkeyAction {
-    pub const ALL: [HotkeyAction; 3] = [
+    pub const ALL: [HotkeyAction; 4] = [
         HotkeyAction::ToggleStartStop,
         HotkeyAction::PickPosition,
         HotkeyAction::ToggleMacroRecording,
+        HotkeyAction::PanicStop,
     ];
 
     #[cfg(target_os = "linux")]
@@ -147,6 +151,7 @@ impl HotkeyAction {
             HotkeyAction::ToggleStartStop => "toggle_start_stop",
             HotkeyAction::PickPosition => "pick_position",
             HotkeyAction::ToggleMacroRecording => "toggle_macro_recording",
+            HotkeyAction::PanicStop => "panic_stop",
         }
     }
 
@@ -156,6 +161,7 @@ impl HotkeyAction {
             HotkeyAction::ToggleStartStop => "Toggle Start/Stop",
             HotkeyAction::PickPosition => "Pick Position",
             HotkeyAction::ToggleMacroRecording => "Macro Recording",
+            HotkeyAction::PanicStop => "Panic Stop",
         }
     }
 
@@ -164,6 +170,7 @@ impl HotkeyAction {
             HotkeyAction::ToggleStartStop => hotkeys.toggle_start_stop.as_str(),
             HotkeyAction::PickPosition => hotkeys.pick_position.as_str(),
             HotkeyAction::ToggleMacroRecording => hotkeys.toggle_macro_recording.as_str(),
+            HotkeyAction::PanicStop => hotkeys.panic_stop.as_str(),
         }
     }
 }

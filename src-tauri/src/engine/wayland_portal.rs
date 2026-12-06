@@ -572,6 +572,10 @@ mod tests {
             shortcut_id_to_action("toggle_macro_recording"),
             Some(HotkeyAction::ToggleMacroRecording)
         );
+        assert_eq!(
+            shortcut_id_to_action("panic_stop"),
+            Some(HotkeyAction::PanicStop)
+        );
         assert_eq!(shortcut_id_to_action("unknown"), None);
     }
 }

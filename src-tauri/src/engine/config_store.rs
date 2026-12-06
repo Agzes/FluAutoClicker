@@ -211,6 +211,7 @@ pub struct HotkeySettings {
     pub toggle_start_stop: String,
     pub pick_position: String,
     pub toggle_macro_recording: String,
+    pub panic_stop: String,
 }
 
 impl Default for HotkeySettings {
@@ -219,6 +220,7 @@ impl Default for HotkeySettings {
             toggle_start_stop: "F6".to_string(),
             pick_position: "Ctrl+P".to_string(),
             toggle_macro_recording: "Ctrl+Shift+R".to_string(),
+            panic_stop: "Ctrl+Shift+Backspace".to_string(),
         }
     }
 }

@@ -124,6 +124,8 @@
     "hotkey.pick_position_desc": "倒计时后自动获取当前鼠标指针所在的屏幕坐标",
     "hotkey.toggle_macro_recording": "录制宏命令",
     "hotkey.toggle_macro_recording_desc": "开始或停止当前宏命令的动态录制",
+    "hotkey.panic_stop": "紧急停止",
+    "hotkey.panic_stop_desc": "立即停止所有自动化并隐藏窗口",
     "help.description": "采用高精度输入模拟技术，支持鼠标、键盘以及宏命令的跨平台通用自动化工具。",
     "help.updates": "检查更新",
     "help.updates_desc": "获取最新的版本发布动态与更新状态",

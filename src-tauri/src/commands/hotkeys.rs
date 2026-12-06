@@ -13,11 +13,12 @@ fn hotkey_field_mut<'a>(hotkeys: &'a mut RuntimeHotkeys, action: &str) -> Option
         "toggle_macro_recording" | "toggle-macro-recording" => {
             Some(&mut hotkeys.toggle_macro_recording)
         }
+        "panic_stop" | "panic-stop" => Some(&mut hotkeys.panic_stop),
         _ => None,
     }
 }
 
-fn hotkey_entries(hotkeys: &RuntimeHotkeys) -> [(&'static str, &str); 3] {
+fn hotkey_entries(hotkeys: &RuntimeHotkeys) -> [(&'static str, &str); 4] {
     [
         ("toggle_start_stop", hotkeys.toggle_start_stop.as_str()),
         ("pick_position", hotkeys.pick_position.as_str()),
@@ -25,6 +26,7 @@ fn hotkey_entries(hotkeys: &RuntimeHotkeys) -> [(&'static str, &str); 3] {
             "toggle_macro_recording",
             hotkeys.toggle_macro_recording.as_str(),
         ),
+        ("panic_stop", hotkeys.panic_stop.as_str()),
     ]
 }
 
@@ -33,6 +35,7 @@ fn hotkey_action_title(action: &str) -> &'static str {
         "toggle_start_stop" => "Toggle Start/Stop",
         "pick_position" => "Pick Position",
         "toggle_macro_recording" => "Macro Recording",
+        "panic_stop" => "Panic Stop",
         _ => "Unknown action",
     }
 }
@@ -226,6 +229,7 @@ pub async fn set_hotkey(
     config.hotkeys.toggle_start_stop = next_hotkeys.toggle_start_stop.clone();
     config.hotkeys.pick_position = next_hotkeys.pick_position.clone();
     config.hotkeys.toggle_macro_recording = next_hotkeys.toggle_macro_recording.clone();
+    config.hotkeys.panic_stop = next_hotkeys.panic_stop.clone();
     crate::engine::config_store::save_config(&config).await?;
 
     let _ = app.emit(

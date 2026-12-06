@@ -1008,3 +1008,9 @@ mod tests {
         )));
     }
 }
+
+#[tauri::command]
+pub async fn panic_stop(app: AppHandle, state: State<'_, Arc<AppState>>) -> Result<(), String> {
+    crate::execute_panic_stop(&app, &state).await;
+    Ok(())
+}

@@ -4,18 +4,23 @@ import { getPlatformCapabilities } from "./platform-capabilities";
 import { t } from "./i18n";
 
 type HotkeyAction =
-    "toggle_start_stop" | "pick_position" | "toggle_macro_recording";
+    | "toggle_start_stop"
+    | "pick_position"
+    | "toggle_macro_recording"
+    | "panic_stop";
 
 type RuntimeHotkeys = {
     toggle_start_stop: string;
     pick_position: string;
     toggle_macro_recording: string;
+    panic_stop: string;
 };
 
 const ACTIONS: HotkeyAction[] = [
     "toggle_start_stop",
     "pick_position",
     "toggle_macro_recording",
+    "panic_stop",
 ];
 
 const MODIFIER_KEYS = new Set(["control", "shift", "alt", "meta"]);
@@ -141,6 +146,7 @@ function fallbackHotkeys(): RuntimeHotkeys {
         toggle_start_stop: "F6",
         pick_position: "Ctrl+P",
         toggle_macro_recording: "Ctrl+Shift+R",
+        panic_stop: "Ctrl+Shift+Backspace",
     };
 }
 

@@ -124,6 +124,8 @@
     "hotkey.pick_position_desc": "Capturer les coordonnées actuelles après un court délai",
     "hotkey.toggle_macro_recording": "Enregistrer macro",
     "hotkey.toggle_macro_recording_desc": "Démarrer ou arrêter l'enregistrement de macro en direct",
+    "hotkey.panic_stop": "Arrêt d’urgence",
+    "hotkey.panic_stop_desc": "Arrêter toute automatisation et masquer la fenêtre immédiatement",
     "help.description": "Automatisation universelle multiplateforme pour souris, clavier et macros avec émulation d'entrée haute précision.",
     "help.updates": "Mises à jour",
     "help.updates_desc": "Vérifier les nouvelles versions et le statut",

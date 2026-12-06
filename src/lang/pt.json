@@ -124,6 +124,8 @@
     "hotkey.pick_position_desc": "Capturar as coordenadas atuais do cursor após um breve atraso",
     "hotkey.toggle_macro_recording": "Gravar macro",
     "hotkey.toggle_macro_recording_desc": "Iniciar ou parar a gravação de macros em tempo real",
+    "hotkey.panic_stop": "Parada de pânico",
+    "hotkey.panic_stop_desc": "Parar toda a automação e ocultar a janela imediatamente",
     "help.description": "Automação universal multiplataforma para mouse, teclado e macros com emulação de entrada de alta precisos.",
     "help.updates": "Atualizações",
     "help.updates_desc": "Verificar novas versões e status do sistema",

@@ -124,6 +124,8 @@
     "hotkey.pick_position_desc": "短いディレイの後に現在のカーソル座標を取得する",
     "hotkey.toggle_macro_recording": "マクロ録画",
     "hotkey.toggle_macro_recording_desc": "リアルタイムのマクロ記録を開始または停止する",
+    "hotkey.panic_stop": "緊急停止",
+    "hotkey.panic_stop_desc": "すべての自動化を直ちに停止してウィンドウを非表示にする",
     "help.description": "高精度な入力エミュレーションを備えた、マウス、キーボード、マクロ用のユニバーサルなクロスプラットフォーム自動化ツール。",
     "help.updates": "アップデート確認",
     "help.updates_desc": "新しいリリースの確認とアップデート状況のチェック",

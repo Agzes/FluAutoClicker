@@ -124,6 +124,8 @@
     "hotkey.pick_position_desc": "Aktuelle Cursor-Koordinaten nach kurzer Verzögerung erfassen",
     "hotkey.toggle_macro_recording": "Makro aufnehmen",
     "hotkey.toggle_macro_recording_desc": "Live-Makroaufnahme starten oder stoppen",
+    "hotkey.panic_stop": "Not-Aus",
+    "hotkey.panic_stop_desc": "Alle Automatisierungen stoppen und das Fenster sofort ausblenden",
     "help.description": "Universelle plattformübergreifende Automatisierung für Maus, Tastatur und Makros mit hochpräziser Eingabeemulation.",
     "help.updates": "Updates",
     "help.updates_desc": "Nach neuen Versionen suchen und Status prüfen",

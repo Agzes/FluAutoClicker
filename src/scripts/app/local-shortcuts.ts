@@ -5,6 +5,7 @@ type RuntimeHotkeys = {
     toggle_start_stop: string;
     pick_position: string;
     toggle_macro_recording: string;
+    panic_stop: string;
 };
 
 const MODIFIER_KEYS = new Set(["control", "shift", "alt", "meta"]);
@@ -132,6 +133,7 @@ export function initLocalShortcuts() {
         toggle_start_stop: "F6",
         pick_position: "Ctrl+P",
         toggle_macro_recording: "Ctrl+Shift+R",
+        panic_stop: "Ctrl+Shift+Backspace",
     };
 
     const updateHotkeys = async () => {
@@ -141,6 +143,7 @@ export function initLocalShortcuts() {
                 toggle_start_stop: normalizeShortcutString(fetched.toggle_start_stop),
                 pick_position: normalizeShortcutString(fetched.pick_position),
                 toggle_macro_recording: normalizeShortcutString(fetched.toggle_macro_recording),
+                panic_stop: normalizeShortcutString(fetched.panic_stop),
             };
         } catch (error) {
             console.error("Failed to fetch hotkeys for local intercept", error);
@@ -185,6 +188,10 @@ export function initLocalShortcuts() {
             event.preventDefault();
             event.stopPropagation();
             document.getElementById("pick-btn")?.click();
+        } else if (shortcut === hotkeys.panic_stop) {
+            event.preventDefault();
+            event.stopPropagation();
+            void invoke("panic_stop");
         }
     }, true);
 }

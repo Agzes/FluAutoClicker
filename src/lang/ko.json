@@ -124,6 +124,8 @@
     "hotkey.pick_position_desc": "짧은 지연 시간 후 현재 커서의 화면 좌표를 캡처",
     "hotkey.toggle_macro_recording": "매크로 녹화",
     "hotkey.toggle_macro_recording_desc": "실시간 매크로 녹화를 시작하거나 중지",
+    "hotkey.panic_stop": "긴급 중지",
+    "hotkey.panic_stop_desc": "모든 자동화를 즉시 중지하고 창을 숨김",
     "help.description": "높은 정밀도의 입력 에뮬레이션 기술을 갖춘 마우스, 키보드 및 매크로용 크로스 플랫폼 범용 자동화 도구입니다.",
     "help.updates": "업데이트 확인",
     "help.updates_desc": "새로운 버전 릴리스 확인 및 업데이트 상태 체크",

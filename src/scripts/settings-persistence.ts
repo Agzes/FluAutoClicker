@@ -24,6 +24,7 @@ type Hotkeys = {
     toggle_start_stop: string;
     pick_position: string;
     toggle_macro_recording: string;
+    panic_stop: string;
 };
 
 type MacroRecordingOptions = {
@@ -186,6 +187,7 @@ function defaultConfig(): AppConfigFile {
             toggle_start_stop: "F6",
             pick_position: "Ctrl+P",
             toggle_macro_recording: "Ctrl+Shift+R",
+            panic_stop: "Ctrl+Shift+Backspace",
         },
         updates: {
             channel: "latest",
