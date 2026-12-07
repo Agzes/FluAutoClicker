@@ -97,11 +97,13 @@ export function initCpsTestWindow() {
         }
 
         const cpsWindow = new WebviewWindow("cps-test", {
-            url: "cps.html",
-            title: t("cps.window_title", "CPS Test"),
-            width: 400,
-            height: 500,
-            resizable: false,
+            url: "sandbox.html",
+            title: t("input_test.window_title", "Input Test"),
+            width: 780,
+            height: 480,
+            minWidth: 680,
+            minHeight: 440,
+            resizable: true,
             decorations: false,
             transparent: true,
             center: true,

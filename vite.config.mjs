@@ -54,7 +54,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: "src/index.html",
-        cps: "src/cps.html",
+        sandbox: "src/sandbox.html",
       },
     },
   },

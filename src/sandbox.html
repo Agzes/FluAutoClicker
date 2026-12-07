@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="styles/styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Input Test - FluAutoClicker</title>
+    <style>
+      #tab-cps .sb-main-col .section-row {
+        transition: opacity 0.2s ease;
+        opacity: 1;
+        overflow: hidden;
+      }
+
+      body.high-performance-mode #tab-cps .sb-main-col .section-row {
+        display: none;
+      }
+
+      body.high-performance-mode #tab-cps .sb-log-col {
+        opacity: 0.35;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+      }
+
+      .sb-pad {
+        background: var(--surface);
+        border-radius: var(--radius);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+        transition: transform 0.06s ease, background 0.2s ease, margin 0.3s ease;
+        touch-action: manipulation;
+      }
+
+      #cps-click-area {
+        flex: 1;
+        margin: 0 0 5px;
+        cursor: pointer;
+      }
+
+      #mouse-pad,
+      #sandbox-pad {
+        min-height: 118px;
+        margin: 0 0 5px;
+        gap: 4px;
+        flex-shrink: 0;
+        cursor: crosshair;
+      }
+
+      body.high-performance-mode #cps-click-area {
+        margin: 0;
+        border-radius: 0;
+      }
+
+      .sb-pad:hover {
+        background: var(--control-dark);
+      }
+
+      .sb-pad.clicking {
+        transform: scale(0.98);
+        background: var(--control-dark);
+        box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.45);
+      }
+
+      #cps-click-area:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -3px;
+      }
+
+      .cps-count-display {
+        font-size: 54px;
+        font-weight: 900;
+        color: var(--accent);
+        pointer-events: none;
+        letter-spacing: -2px;
+      }
+
+      .cps-stat {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text-dim);
+        pointer-events: none;
+        letter-spacing: -0.3px;
+        opacity: 0.9;
+        font-variant-numeric: tabular-nums;
+      }
+
+      #cps-result-text {
+        font-size: 11px;
+        font-weight: 400;
+        color: var(--text-muted);
+        font-family: var(--font);
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      #cps-retry-btn {
+        opacity: 0.3;
+        pointer-events: none;
+      }
+
+      #cps-retry-btn.ready {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .sb-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+        width: 100%;
+      }
+
+      .sb-stats-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
+        width: 100%;
+      }
+
+      .sb-stat-card {
+        background: var(--control-bg);
+        border-radius: var(--radius-inner);
+        padding: 6px 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+      }
+
+      .sb-stat-label {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--text-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .sb-stat-val {
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--text);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .sb-stat-val.accent {
+        color: var(--accent);
+      }
+
+      .sb-pad-hero {
+        font-size: 28px;
+        font-weight: 900;
+        color: var(--accent);
+        letter-spacing: -0.8px;
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+      }
+
+      .sb-pad-sub {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-dim);
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+      }
+
+      .sb-pad-meta {
+        font-size: 10px;
+        font-weight: 800;
+        color: var(--text-dim);
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+        opacity: 0.85;
+        pointer-events: none;
+      }
+
+      .sb-split {
+        flex: 1;
+        display: flex;
+        gap: 6px;
+        min-height: 0;
+      }
+
+      .sb-main-col {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .sb-log-col {
+        width: 295px;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+
+      .sb-log-col .kb-status-row {
+        gap: 8px;
+      }
+
+      .sb-log-col .macro-list-row {
+        flex: 1;
+        min-height: 0;
+        margin-bottom: 0;
+      }
+
+      body.high-performance-mode #cps-click-area {
+        transition: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header data-tauri-drag-region>
+      <div class="title-group" style="-webkit-app-region: no-drag; cursor: default;">
+        <span class="app-name font-logo"><span style="color: var(--accent); transition: color 0.2s;">Flu</span><span style="color: var(--accent-dim); transition: color 0.2s;">AutoClicker</span></span>
+      </div>
+
+      <nav class="mode-tabs" id="sandbox-tabs" role="tablist" style="-webkit-app-region: no-drag;">
+        <div class="slide-indicator"></div>
+        <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="cps">
+          <span class="icon tab-icon" aria-hidden="true">&#58633;</span>
+          <span class="tab-label" data-i18n="cps.label">CPS</span>
+        </button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="mouse">
+          <span class="icon tab-icon" aria-hidden="true">&#57998;</span>
+          <span class="tab-label" data-i18n="tab.mouse">Mouse</span>
+        </button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="keyboard">
+          <span class="icon tab-icon" aria-hidden="true">&#57988;</span>
+          <span class="tab-label" data-i18n="tab.keyboard">Keys</span>
+        </button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="macro">
+          <span class="icon tab-icon" aria-hidden="true">&#58405;</span>
+          <span class="tab-label" data-i18n="tab.macro">Macro</span>
+        </button>
+      </nav>
+
+      <div class="window-controls" style="-webkit-app-region: no-drag;">
+        <button class="control-btn" id="minimize-btn" title="Minimize">
+          <span class="window-control-glyph" aria-hidden="true">&#57627;</span>
+        </button>
+        <button class="control-btn" id="maximize-btn" title="Maximize">
+          <span class="window-control-glyph" aria-hidden="true">&#57618;</span>
+        </button>
+        <button class="control-btn close" id="close-btn" title="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="app">
+      <div id="content">
+        <div id="tab-cps" class="content-section active" style="flex: 1; min-height: 0;">
+          <div class="sb-split">
+            <div class="sb-main-col">
+              <div class="section-row">
+                <div class="multi-button-row" id="cps-mode-row" style="margin: 0; width: 100%;">
+                  <div class="slide-indicator" style="width: 50%; left: 0%;"></div>
+                  <button class="multi-btn active" type="button" data-value="click" data-i18n="cps.click_mode">Click</button>
+                  <button class="multi-btn" type="button" data-value="hold" data-i18n="cps.hold_mode">Hold</button>
+                </div>
+              </div>
+
+              <div class="section-row">
+                <div class="multi-button-row" id="cps-time-row" style="margin: 0; width: 100%;">
+                  <div class="slide-indicator" style="width: 20%; left: 0%;"></div>
+                  <button class="multi-btn active" type="button" data-value="5">5s</button>
+                  <button class="multi-btn" type="button" data-value="10">10s</button>
+                  <button class="multi-btn" type="button" data-value="15">15s</button>
+                  <button class="multi-btn" type="button" data-value="25">25s</button>
+                  <button class="multi-btn" type="button" data-value="60">60s</button>
+                </div>
+              </div>
+
+              <div id="cps-click-area" class="sb-pad" style="margin-bottom: 0;" role="button" tabindex="0" aria-label="CPS test area">
+                <div class="cps-count-display" id="cps-main-display">CLICK!</div>
+                <div class="sb-pad-meta" id="cps-status-hint">READY TO START • 5S</div>
+              </div>
+            </div>
+
+            <div class="sb-log-col">
+              <div class="section-row">
+                <div class="sb-stats-grid-2">
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label" data-i18n="input_test.cps_rate">CPS / Rate</span>
+                    <span class="sb-stat-val accent" id="cps-live-rate">0.0</span>
+                  </div>
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label" data-i18n="input_test.median_delta">Median Δ</span>
+                    <span class="sb-stat-val" id="cps-median-display">-</span>
+                  </div>
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label" data-i18n="input_test.min_max">Min / Max</span>
+                    <span class="sb-stat-val" id="cps-minmax-display">-</span>
+                  </div>
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label" data-i18n="cps.accuracy">Accuracy</span>
+                    <span class="sb-stat-val" id="cps-accuracy-display">-</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section-row macro-list-row">
+                <div class="macro-list-container" id="cps-history-log">
+                  <div class="macro-list-empty" id="cps-history-empty" data-i18n="input_test.cps_history_empty">Complete a run to record history</div>
+                </div>
+                <div class="macro-scrollbar" aria-hidden="true"><div class="macro-scrollbar-thumb"></div></div>
+              </div>
+
+              <div class="section-row" style="margin-top: 5px; margin-bottom: 0;">
+                <div class="kb-status-row">
+                  <div style="display: flex; align-items: center; gap: 6px; overflow: hidden; flex: 1;">
+                    <span class="icon" style="color: var(--accent); opacity: 0.8; font-size: 14px; flex-shrink: 0; margin-top: 1px;">&#58487;</span>
+                    <span class="kb-status-text" id="cps-result-text" data-i18n="cps.loading_facts">LOADING FACTS...</span>
+                  </div>
+                  <button class="kb-record-btn" id="cps-retry-btn" type="button" data-i18n="cps.try_again" disabled>Try Again</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-mouse" class="content-section" style="flex: 1; min-height: 0;">
+          <div class="sb-split">
+            <div class="sb-main-col">
+              <div class="section-row">
+                <div class="kb-row" style="margin: 0;">
+                  <span class="kb-key" data-m-btn="0">LMB</span>
+                  <span class="kb-key" data-m-btn="1">MMB</span>
+                  <span class="kb-key" data-m-btn="2">RMB</span>
+                  <span class="kb-key" data-m-btn="3">X1</span>
+                  <span class="kb-key" data-m-btn="4">X2</span>
+                </div>
+              </div>
+
+              <div id="mouse-pad" class="sb-pad" style="flex: 1;">
+                <div class="sb-pad-hero" id="mouse-hz-readout">~0 Hz</div>
+                <div class="sb-pad-sub" id="mouse-coords">X: 0, Y: 0</div>
+                <div class="sb-pad-meta" id="mouse-scroll-hint" data-i18n="input_test.mouse_hint">APPROX. POLLING RATE, MOVE OR CLICK</div>
+              </div>
+
+              <div class="section-row" style="margin-bottom: 0;">
+                <div class="sb-stats-grid">
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label" data-i18n="input_test.peak_hz">~Peak Hz</span>
+                    <span class="sb-stat-val accent" id="mouse-peak-hz">~0 Hz</span>
+                  </div>
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label" data-i18n="input_test.avg_delta">Avg Δ</span>
+                    <span class="sb-stat-val" id="mouse-avg-delta">-</span>
+                  </div>
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label" data-i18n="input_test.clicks_short">Clicks</span>
+                    <span class="sb-stat-val" id="mouse-clicks-count">0</span>
+                  </div>
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label" data-i18n="input_test.scrolls_short">Scroll</span>
+                    <span class="sb-stat-val" id="mouse-scroll-count">0</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sb-log-col">
+              <div class="section-row macro-list-row">
+                <div class="macro-list-container" id="mouse-log">
+                  <div class="macro-list-empty" id="mouse-empty" data-i18n="input_test.sandbox_empty">Waiting for mouse or keyboard input...</div>
+                </div>
+                <div class="macro-scrollbar" aria-hidden="true"><div class="macro-scrollbar-thumb"></div></div>
+              </div>
+
+              <div class="section-row" style="margin-top: 5px; margin-bottom: 0;">
+                <div class="kb-status-row">
+                  <span class="kb-status-text" id="mouse-summary" style="flex: 1; font-size: 11px; font-weight: 400; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" data-i18n="input_test.mouse_estimate">~Hz (browser estimate)</span>
+                  <button class="kb-record-btn" id="mouse-reset-btn" type="button" data-i18n="input_test.reset">Reset</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-keyboard" class="content-section" style="flex: 1; min-height: 0;">
+          <div class="sb-split">
+            <div class="sb-main-col">
+              <div class="section-row keyboard-section-row" style="flex: 1; display: flex; flex-direction: column; justify-content: center;">
+                <div class="kb-viewport">
+                  <div class="kb-container" id="sb-kb-container">
+                    <div class="kb-main-view">
+                      <div class="virtual-keyboard" id="sb-virtual-keyboard">
+                        <div class="kb-row">
+                          <button type="button" tabindex="-1" class="kb-key kb-esc" data-code="Escape">ESC</button><button type="button" tabindex="-1" class="kb-key kb-fn" data-code="F1">F1</button><button type="button" tabindex="-1" class="kb-key kb-fn" data-code="F2">F2</button><button type="button" tabindex="-1" class="kb-key kb-fn" data-code="F3">F3</button><button type="button" tabindex="-1" class="kb-key kb-fn" data-code="F4">F4</button><button type="button" tabindex="-1" class="kb-key kb-fn" data-code="F5">F5</button><button type="button" tabindex="-1" class="kb-key kb-fn" data-code="F6">F6</button><button type="button" tabindex="-1" class="kb-key kb-fn" data-code="F7">F7</button><button type="button" tabindex="-1" class="kb-key kb-fn" data-code="F8">F8</button><button type="button" tabindex="-1" class="kb-key kb-fn" data-code="F9">F9</button><button type="button" tabindex="-1" class="kb-key kb-fn" data-code="F10">F10</button><button type="button" tabindex="-1" class="kb-key kb-fn" data-code="F11">F11</button><button type="button" tabindex="-1" class="kb-key kb-fn" data-code="F12">F12</button>
+                        </div>
+                        <div class="kb-row">
+                          <button type="button" tabindex="-1" class="kb-key" data-code="Backquote">`</button><button type="button" tabindex="-1" class="kb-key" data-code="Digit1">1</button><button type="button" tabindex="-1" class="kb-key" data-code="Digit2">2</button><button type="button" tabindex="-1" class="kb-key" data-code="Digit3">3</button><button type="button" tabindex="-1" class="kb-key" data-code="Digit4">4</button><button type="button" tabindex="-1" class="kb-key" data-code="Digit5">5</button><button type="button" tabindex="-1" class="kb-key" data-code="Digit6">6</button><button type="button" tabindex="-1" class="kb-key" data-code="Digit7">7</button><button type="button" tabindex="-1" class="kb-key" data-code="Digit8">8</button><button type="button" tabindex="-1" class="kb-key" data-code="Digit9">9</button><button type="button" tabindex="-1" class="kb-key" data-code="Digit0">0</button><button type="button" tabindex="-1" class="kb-key" data-code="Minus">-</button><button type="button" tabindex="-1" class="kb-key" data-code="Equal">=</button><button type="button" tabindex="-1" class="kb-key kb-backspace" data-code="Backspace">←</button>
+                        </div>
+                        <div class="kb-row">
+                          <button type="button" tabindex="-1" class="kb-key kb-tab" data-code="Tab">Tab</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyQ">Q</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyW">W</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyE">E</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyR">R</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyT">T</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyY">Y</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyU">U</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyI">I</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyO">O</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyP">P</button><button type="button" tabindex="-1" class="kb-key" data-code="BracketLeft">[</button><button type="button" tabindex="-1" class="kb-key" data-code="BracketRight">]</button><button type="button" tabindex="-1" class="kb-key kb-bslash" data-code="Backslash">\</button>
+                        </div>
+                        <div class="kb-row">
+                          <button type="button" tabindex="-1" class="kb-key kb-caps" data-code="CapsLock">Caps</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyA">A</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyS">S</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyD">D</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyF">F</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyG">G</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyH">H</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyJ">J</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyK">K</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyL">L</button><button type="button" tabindex="-1" class="kb-key" data-code="Semicolon">;</button><button type="button" tabindex="-1" class="kb-key" data-code="Quote">'</button><button type="button" tabindex="-1" class="kb-key kb-enter" data-code="Enter">Enter</button>
+                        </div>
+                        <div class="kb-row">
+                          <button type="button" tabindex="-1" class="kb-key kb-shift" data-code="ShiftLeft">Shift</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyZ">Z</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyX">X</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyC">C</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyV">V</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyB">B</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyN">N</button><button type="button" tabindex="-1" class="kb-key" data-code="KeyM">M</button><button type="button" tabindex="-1" class="kb-key" data-code="Comma">,</button><button type="button" tabindex="-1" class="kb-key" data-code="Period">.</button><button type="button" tabindex="-1" class="kb-key" data-code="Slash">/</button><button type="button" tabindex="-1" class="kb-key kb-shift" data-code="ShiftRight">Shift</button>
+                        </div>
+                        <div class="kb-row">
+                          <button type="button" tabindex="-1" class="kb-key" data-code="ControlLeft">Ctrl</button><button type="button" tabindex="-1" class="kb-key kb-mod" data-code="MetaLeft">Win</button><button type="button" tabindex="-1" class="kb-key" data-code="AltLeft">Alt</button><button type="button" tabindex="-1" class="kb-key kb-space" data-code="Space">Space</button><button type="button" tabindex="-1" class="kb-key" data-code="AltRight">Alt</button><button type="button" tabindex="-1" class="kb-key kb-tsu" style="cursor: default; opacity: 0.5;">TSU</button><button type="button" tabindex="-1" class="kb-key" data-code="ControlRight">Ctrl</button><button type="button" tabindex="-1" class="kb-key kb-menu" id="sb-kb-menu-btn">≡</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="kb-numpad-view">
+                      <div class="kb-numpad-content">
+                        <div class="kb-row"><button type="button" tabindex="-1" class="kb-key" data-code="Home">Home</button><button type="button" tabindex="-1" class="kb-key" data-code="PageUp">PgUp</button><button type="button" tabindex="-1" class="kb-key" data-code="PageDown">PgDn</button><button type="button" tabindex="-1" class="kb-key" data-code="End">End</button></div>
+                        <div class="kb-row"><button type="button" tabindex="-1" class="kb-key" data-code="Numpad7">7</button><button type="button" tabindex="-1" class="kb-key" data-code="Numpad8">8</button><button type="button" tabindex="-1" class="kb-key" data-code="Numpad9">9</button><button type="button" tabindex="-1" class="kb-key" data-code="NumLock">Num</button></div>
+                        <div class="kb-row"><button type="button" tabindex="-1" class="kb-key" data-code="Numpad4">4</button><button type="button" tabindex="-1" class="kb-key" data-code="Numpad5">5</button><button type="button" tabindex="-1" class="kb-key" data-code="Numpad6">6</button><button type="button" tabindex="-1" class="kb-key" data-code="Insert">Ins</button></div>
+                        <div class="kb-row"><button type="button" tabindex="-1" class="kb-key" data-code="Numpad1">1</button><button type="button" tabindex="-1" class="kb-key" data-code="Numpad2">2</button><button type="button" tabindex="-1" class="kb-key" data-code="Numpad3">3</button><button type="button" tabindex="-1" class="kb-key" data-code="Delete">Del</button></div>
+                        <div class="kb-row"><button type="button" tabindex="-1" class="kb-key" data-code="Numpad0">0</button><button type="button" tabindex="-1" class="kb-key" data-code="NumpadDecimal">.</button><button type="button" tabindex="-1" class="kb-key" data-code="NumpadDivide">/</button><button type="button" tabindex="-1" class="kb-key" data-code="NumpadMultiply">*</button><button type="button" tabindex="-1" class="kb-key" data-code="NumpadSubtract">-</button></div>
+                        <div class="kb-row"><button type="button" tabindex="-1" class="kb-key" data-code="ArrowLeft">←</button><button type="button" tabindex="-1" class="kb-key" data-code="ArrowUp">↑</button><button type="button" tabindex="-1" class="kb-key" data-code="ArrowDown">↓</button><button type="button" tabindex="-1" class="kb-key" data-code="ArrowRight">→</button><button type="button" tabindex="-1" class="kb-key kb-back-btn" id="sb-kb-back-btn" data-i18n="kb_back">BACK</button></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section-row" style="margin-bottom: 0;">
+                <div class="sb-stats-grid">
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label" data-i18n="input_test.kb_held">Held</span>
+                    <span class="sb-stat-val accent" id="kb-stat-held">0</span>
+                  </div>
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label" data-i18n="input_test.kb_nkro_peak">Peak NKRO</span>
+                    <span class="sb-stat-val" id="kb-stat-nkro">0</span>
+                  </div>
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label" data-i18n="input_test.kb_avg_hold">Avg Hold</span>
+                    <span class="sb-stat-val" id="kb-stat-hold">-</span>
+                  </div>
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label" data-i18n="input_test.kb_presses">Presses</span>
+                    <span class="sb-stat-val" id="kb-stat-presses">0</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sb-log-col">
+              <div class="section-row macro-list-row">
+                <div class="macro-list-container" id="kb-tester-log">
+                  <div class="macro-list-empty" id="kb-tester-empty" data-i18n="input_test.kb_press_any">Press any key on your keyboard...</div>
+                </div>
+                <div class="macro-scrollbar" aria-hidden="true"><div class="macro-scrollbar-thumb"></div></div>
+              </div>
+
+              <div class="section-row" style="margin-top: 5px; margin-bottom: 0;">
+                <div class="kb-status-row">
+                  <span class="kb-selected-combo">
+                    <span class="kb-main-key" id="kb-tester-last">...</span>
+                  </span>
+                  <span class="kb-status-text" id="kb-tester-code" style="flex: 1; font-size: 11px; font-weight: 400; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">-</span>
+                  <button class="kb-record-btn" id="kb-tester-reset" type="button" data-i18n="input_test.reset">Reset</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-macro" class="content-section" style="flex: 1; min-height: 0;">
+          <div class="sb-split">
+            <div class="sb-main-col">
+              <div id="sandbox-pad" class="sb-pad" style="flex: 1;">
+                <div class="sb-pad-hero" id="sandbox-readout" data-i18n="input_test.sandbox_ready">READY</div>
+                <div class="sb-pad-sub" id="sandbox-coords">X: 0, Y: 0</div>
+                <div class="sb-pad-meta" id="sandbox-delta" data-i18n="input_test.sandbox_target_hint">TARGET PAD, RUN AUTOCLICKER OR MACRO HERE</div>
+              </div>
+
+              <div class="section-row" style="margin-bottom: 0;">
+                <div class="sb-stats-grid">
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label" data-i18n="input_test.sb_hits">Hits</span>
+                    <span class="sb-stat-val accent" id="sb-stat-hits">0</span>
+                  </div>
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label" data-i18n="input_test.sb_rate">Rate</span>
+                    <span class="sb-stat-val" id="sb-stat-rate">0.0/s</span>
+                  </div>
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label" data-i18n="input_test.avg_delta">Avg Δ</span>
+                    <span class="sb-stat-val" id="sb-stat-avg">-</span>
+                  </div>
+                  <div class="sb-stat-card">
+                    <span class="sb-stat-label" data-i18n="input_test.min_max">Min / Max</span>
+                    <span class="sb-stat-val" id="sb-stat-minmax">-</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sb-log-col">
+              <div class="section-row macro-list-row">
+                <div class="macro-list-container" id="sandbox-log">
+                  <div class="macro-list-empty" id="sandbox-empty" data-i18n="input_test.sandbox_empty">Waiting for mouse or keyboard input...</div>
+                </div>
+                <div class="macro-scrollbar" aria-hidden="true"><div class="macro-scrollbar-thumb"></div></div>
+              </div>
+
+              <div class="section-row" style="margin-top: 5px; margin-bottom: 0;">
+                <div class="kb-status-row">
+                  <span class="kb-status-text" id="sandbox-summary" style="flex: 1; font-size: 11px; font-weight: 400; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" data-i18n="input_test.sandbox_empty">Waiting for mouse or keyboard input...</span>
+                  <button class="kb-record-btn" id="sandbox-clear-btn" type="button" data-i18n="input_test.clear">Clear</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="scripts/sandbox.ts"></script>
+  </body>
+</html>
