@@ -622,5 +622,17 @@
     "input_test.sb_hits": "Coups",
     "input_test.sb_rate": "Taux",
     "input_test.clicks_short": "Clics",
-    "input_test.scrolls_short": "Défil."
+    "input_test.scrolls_short": "Défil.",
+    "macro.quick_click": "Clic",
+    "macro.quick_move": "Dépl.",
+    "macro.quick_key": "Touche",
+    "macro.quick_delay": "Délai",
+    "macro.quick_scroll": "Molette",
+    "macro.quick_add_hint": "Clic pour ajouter, clic droit pour configurer",
+    "macro.inline_edit_hint": "Cliquer pour modifier",
+    "macro.inline_cycle_button": "Cliquer pour changer le bouton",
+    "macro.inline_edit_key": "Cliquer pour changer la touche",
+    "macro.press_key_inline": "Appuyez...",
+    "macro.inline_toggle_dir": "Cliquer pour inverser le sens",
+    "macro.inline_cycle_mode": "Cliquer pour changer de mode"
 }

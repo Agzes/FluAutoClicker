@@ -14,7 +14,7 @@ const requiredIds = [
   "kb-record-btn",
   "macro-section",
   "macro-record-btn",
-  "macro-add-btn",
+  "macro-quick-add-bar",
   "macro-list-container",
   "profiles-list",
   "hotkeys-btn",

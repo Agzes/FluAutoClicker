@@ -622,5 +622,17 @@
     "input_test.sb_hits": "Treffer",
     "input_test.sb_rate": "Rate",
     "input_test.clicks_short": "Klicks",
-    "input_test.scrolls_short": "Scroll"
+    "input_test.scrolls_short": "Scroll",
+    "macro.quick_click": "Klick",
+    "macro.quick_move": "Maus",
+    "macro.quick_key": "Taste",
+    "macro.quick_delay": "Pause",
+    "macro.quick_scroll": "Scroll",
+    "macro.quick_add_hint": "Klick zum Hinzufügen, Rechtsklick zum Konfigurieren",
+    "macro.inline_edit_hint": "Zum Bearbeiten klicken",
+    "macro.inline_cycle_button": "Klicken zum Wechseln der Taste",
+    "macro.inline_edit_key": "Klicken zum Neubelegen",
+    "macro.press_key_inline": "Taste drücken...",
+    "macro.inline_toggle_dir": "Klicken zum Umkehren der Richtung",
+    "macro.inline_cycle_mode": "Klicken zum Wechseln des Modus"
 }

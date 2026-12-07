@@ -622,5 +622,17 @@
     "input_test.sb_hits": "Нажатия",
     "input_test.sb_rate": "Частота",
     "input_test.clicks_short": "Клики",
-    "input_test.scrolls_short": "Скролл"
+    "input_test.scrolls_short": "Скролл",
+    "macro.quick_click": "Клик",
+    "macro.quick_move": "Курсор",
+    "macro.quick_key": "Клавиша",
+    "macro.quick_delay": "Пауза",
+    "macro.quick_scroll": "Скролл",
+    "macro.quick_add_hint": "ЛКМ: добавить сразу, ПКМ: настроить",
+    "macro.inline_edit_hint": "Нажмите для изменения",
+    "macro.inline_cycle_button": "Нажмите для смены кнопки",
+    "macro.inline_edit_key": "Нажмите для смены клавиши",
+    "macro.press_key_inline": "Нажмите клавишу...",
+    "macro.inline_toggle_dir": "Нажмите для смены направления",
+    "macro.inline_cycle_mode": "Нажмите для смены режима"
 }

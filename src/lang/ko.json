@@ -622,5 +622,17 @@
     "input_test.sb_hits": "입력",
     "input_test.sb_rate": "속도",
     "input_test.clicks_short": "클릭",
-    "input_test.scrolls_short": "스크롤"
+    "input_test.scrolls_short": "스크롤",
+    "macro.quick_click": "클릭",
+    "macro.quick_move": "이동",
+    "macro.quick_key": "키",
+    "macro.quick_delay": "대기",
+    "macro.quick_scroll": "스크롤",
+    "macro.quick_add_hint": "클릭으로 추가, 우클릭으로 설정",
+    "macro.inline_edit_hint": "클릭하여 편집",
+    "macro.inline_cycle_button": "클릭하여 버튼 전환",
+    "macro.inline_edit_key": "클릭하여 키 변경",
+    "macro.press_key_inline": "키 입력...",
+    "macro.inline_toggle_dir": "클릭하여 방향 전환",
+    "macro.inline_cycle_mode": "클릭하여 모드 전환"
 }

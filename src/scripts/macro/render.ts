@@ -1,6 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { setKeyBadgeContent } from "../key-badges";
-import { fromBackendAction } from "./backend";
+import {
+    fromBackendAction,
+    getHoldMs,
+    normalizeKey,
+    rawConfigToBackendPayload,
+} from "./backend";
 import { macroState } from "./state";
 import type { MacroBackendAction, MacroUiAction } from "./types";
 import { formatDuration } from "../utils";
@@ -936,6 +941,450 @@ function getActionSummary(action: (typeof macroState.actions)[number]) {
     return `${action.name} ${action.details}`.trim();
 }
 
+async function commitInlineActionConfig(
+    actionId: number,
+    rawConfig: Record<string, unknown>,
+    patch: Record<string, unknown>,
+) {
+    const basePayload = rawConfigToBackendPayload(rawConfig);
+    if (!basePayload) {
+        return;
+    }
+
+    const nextConfig = {
+        ...basePayload,
+        ...patch,
+    };
+
+    try {
+        const actionJson = JSON.stringify(nextConfig);
+        await invoke("update_macro_action", {
+            actionId,
+            action_id: actionId,
+            actionJson,
+            action_json: actionJson,
+        });
+        await loadActionsFromBackend({ animateNew: false });
+    } catch (error) {
+        console.error("Failed to update macro action inline", error);
+        notify(
+            t(
+                "macro.action_save_error",
+                "Could not save this macro action. Check the values and try again.",
+            ),
+            "error",
+            2200,
+        );
+    }
+}
+
+function attachInlineNumberEditor(
+    target: HTMLElement | null | undefined,
+    initialValue: number,
+    min: number,
+    max: number,
+    onCommit: (nextValue: number) => Promise<void>,
+) {
+    if (!target) {
+        return;
+    }
+
+    target.classList.add("macro-inline-editable");
+    target.title = t("macro.inline_edit_hint", "Click to edit");
+
+    target.addEventListener("pointerdown", (event) => {
+        event.stopPropagation();
+    });
+
+    target.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (target.dataset.editing === "true") {
+            return;
+        }
+        target.dataset.editing = "true";
+
+        const input = document.createElement("input");
+        input.type = "number";
+        input.className = "macro-inline-number-input";
+        input.min = String(min);
+        input.max = String(max);
+        input.value = String(initialValue);
+
+        let finished = false;
+        const finish = async (saveChange: boolean) => {
+            if (finished) {
+                return;
+            }
+            finished = true;
+            const parsed = Number.parseInt(input.value, 10);
+            input.replaceWith(target);
+            delete target.dataset.editing;
+
+            if (!saveChange || !Number.isFinite(parsed)) {
+                return;
+            }
+            const clamped = Math.min(max, Math.max(min, parsed));
+            if (clamped !== initialValue) {
+                await onCommit(clamped);
+            }
+        };
+
+        input.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+        input.addEventListener("click", (ev) => ev.stopPropagation());
+        input.addEventListener("keydown", (ev) => {
+            ev.stopPropagation();
+            if (ev.key === "Enter") {
+                ev.preventDefault();
+                void finish(true);
+            } else if (ev.key === "Escape") {
+                ev.preventDefault();
+                void finish(false);
+            }
+        });
+        input.addEventListener("blur", () => {
+            void finish(true);
+        });
+
+        target.replaceWith(input);
+        input.focus();
+        input.select();
+    });
+}
+
+function mapInlineKeyboardEvent(event: KeyboardEvent): { key: string; modifiers: string[] } | null {
+    const modifiers: string[] = [];
+    if (event.ctrlKey) modifiers.push("ctrl");
+    if (event.shiftKey) modifiers.push("shift");
+    if (event.altKey) modifiers.push("alt");
+    if (event.metaKey) modifiers.push("win");
+
+    const codeMap: Record<string, string> = {
+        Numpad0: "kp0",
+        Numpad1: "kp1",
+        Numpad2: "kp2",
+        Numpad3: "kp3",
+        Numpad4: "kp4",
+        Numpad5: "kp5",
+        Numpad6: "kp6",
+        Numpad7: "kp7",
+        Numpad8: "kp8",
+        Numpad9: "kp9",
+        NumpadDecimal: "kpdot",
+        NumpadDivide: "kpslash",
+        NumpadMultiply: "kpasterisk",
+        NumpadSubtract: "kpminus",
+        NumpadAdd: "kpplus",
+        NumpadEnter: "kpenter",
+        NumLock: "numlock",
+    };
+    const keyMap: Record<string, string> = {
+        " ": "space",
+        enter: "enter",
+        tab: "tab",
+        backspace: "backspace",
+        escape: "escape",
+        capslock: "capslock",
+        arrowup: "up",
+        arrowdown: "down",
+        arrowleft: "left",
+        arrowright: "right",
+        pageup: "pgup",
+        pagedown: "pgdn",
+        delete: "del",
+        insert: "ins",
+        home: "home",
+        end: "end",
+        numlock: "numlock",
+    };
+
+    const rawKey = codeMap[event.code] || keyMap[event.key.toLowerCase()] || normalizeKey(event.key.trim().toLowerCase());
+    if (!rawKey || ["control", "shift", "alt", "meta"].includes(rawKey)) {
+        return null;
+    }
+
+    return { key: rawKey, modifiers };
+}
+
+function attachInlineEditors(
+    item: HTMLElement,
+    action: (typeof macroState.actions)[number],
+    details: Element,
+) {
+    const rawAction = macroState.rawActions.find(
+        (entry) => Number(entry.id) === action.id,
+    );
+    const config = rawAction?.config;
+    if (!config || !config.type) {
+        return;
+    }
+
+    if (config.type === "sleep") {
+        const numberEl = details.querySelector<HTMLElement>(".action-detail-number");
+        const currentMs = Math.max(1, Number(config.duration_ms) || 100);
+        attachInlineNumberEditor(numberEl, currentMs, 1, 3600000, async (nextMs) => {
+            await commitInlineActionConfig(action.id, config, {
+                duration_ms: nextMs,
+            });
+        });
+        return;
+    }
+
+    if (config.type === "scroll") {
+        const dirPill = details.querySelector<HTMLElement>(
+            '[data-inline-role="scroll-dir"]',
+        );
+        if (dirPill) {
+            dirPill.title = t("macro.inline_toggle_dir", "Click to flip direction");
+            dirPill.addEventListener("pointerdown", (event) => event.stopPropagation());
+            dirPill.addEventListener("click", (event) => {
+                event.stopPropagation();
+                const rawClicks = Number(config.clicks) || -1;
+                const nextClicks = rawClicks === 0 ? -1 : -rawClicks;
+                void commitInlineActionConfig(action.id, config, {
+                    clicks: nextClicks,
+                });
+            });
+        }
+
+        const numberEl = details.querySelector<HTMLElement>(".action-detail-number");
+        const rawClicks = Number(config.clicks) || -1;
+        const absClicks = Math.max(1, Math.abs(rawClicks));
+        const sign = rawClicks < 0 ? -1 : 1;
+        attachInlineNumberEditor(numberEl, absClicks, 1, 100, async (nextSteps) => {
+            await commitInlineActionConfig(action.id, config, {
+                clicks: sign * nextSteps,
+            });
+        });
+        return;
+    }
+
+    if (config.type === "move") {
+        const numberEls = details.querySelectorAll<HTMLElement>(".action-detail-number");
+        const currentX = Number(config.x) || 0;
+        const currentY = Number(config.y) || 0;
+        attachInlineNumberEditor(numberEls[0], currentX, -32768, 32768, async (nextX) => {
+            await commitInlineActionConfig(action.id, config, {
+                x: nextX,
+            });
+        });
+        attachInlineNumberEditor(numberEls[1], currentY, -32768, 32768, async (nextY) => {
+            await commitInlineActionConfig(action.id, config, {
+                y: nextY,
+            });
+        });
+
+        const base = rawConfigToBackendPayload(config);
+        const currentStyle = base?.style;
+        if (currentStyle && typeof currentStyle === "object" && numberEls[2]) {
+            if ("linear" in currentStyle) {
+                const dur = Math.max(
+                    1,
+                    Number((currentStyle as { linear?: { duration_ms?: unknown } }).linear?.duration_ms) || 300,
+                );
+                attachInlineNumberEditor(numberEls[2], dur, 1, 60000, async (nextMs) => {
+                    await commitInlineActionConfig(action.id, config, {
+                        style: { linear: { duration_ms: nextMs } },
+                    });
+                });
+            } else if ("smooth" in currentStyle) {
+                const dur = Math.max(
+                    1,
+                    Number((currentStyle as { smooth?: { duration_ms?: unknown } }).smooth?.duration_ms) || 300,
+                );
+                attachInlineNumberEditor(numberEls[2], dur, 1, 60000, async (nextMs) => {
+                    await commitInlineActionConfig(action.id, config, {
+                        style: { smooth: { path: [], duration_ms: nextMs } },
+                    });
+                });
+            }
+        }
+
+        const stylePill = details.querySelector<HTMLElement>(
+            '[data-inline-role="move-style"]',
+        );
+        if (stylePill) {
+            stylePill.title = t("macro.inline_cycle_mode", "Click to switch mode");
+            stylePill.addEventListener("pointerdown", (event) => event.stopPropagation());
+            stylePill.addEventListener("click", (event) => {
+                event.stopPropagation();
+                let nextStyle: unknown = { linear: { duration_ms: 300 } };
+                if (currentStyle && typeof currentStyle === "object") {
+                    if ("linear" in currentStyle) {
+                        const dur =
+                            Number(
+                                (currentStyle as { linear?: { duration_ms?: unknown } })
+                                    .linear?.duration_ms,
+                            ) || 300;
+                        nextStyle = { smooth: { path: [], duration_ms: dur } };
+                    } else if ("smooth" in currentStyle) {
+                        nextStyle = "instant";
+                    }
+                }
+                void commitInlineActionConfig(action.id, config, {
+                    style: nextStyle,
+                });
+            });
+        }
+        return;
+    }
+
+    if (config.type === "mouse") {
+        const buttonPill = details.querySelector<HTMLElement>(
+            '[data-inline-role="mouse-button"]',
+        );
+        if (buttonPill) {
+            buttonPill.title = t("macro.inline_cycle_button", "Click to switch button");
+            buttonPill.addEventListener("pointerdown", (event) => event.stopPropagation());
+            buttonPill.addEventListener("click", (event) => {
+                event.stopPropagation();
+                const supported = macroState.capabilities.supported_mouse_buttons.length > 0
+                    ? macroState.capabilities.supported_mouse_buttons
+                    : ["left", "middle", "right"];
+                const currentButton = String(config.button || "left").toLowerCase();
+                const idx = supported.indexOf(currentButton);
+                const nextButton = supported[(idx + 1) % supported.length];
+                void commitInlineActionConfig(action.id, config, {
+                    button: nextButton,
+                });
+            });
+        }
+
+        const modePill = details.querySelector<HTMLElement>(
+            '[data-inline-role="mouse-mode"]',
+        );
+        if (modePill) {
+            modePill.title = t("macro.inline_cycle_mode", "Click to switch mode");
+            modePill.addEventListener("pointerdown", (event) => event.stopPropagation());
+            modePill.addEventListener("click", (event) => {
+                event.stopPropagation();
+                const holdMs = getHoldMs(config.action);
+                let nextAction: unknown = { hold: { duration_ms: 100 } };
+                if (holdMs !== null) {
+                    nextAction = "down";
+                } else if (config.action === "down") {
+                    nextAction = "up";
+                } else if (config.action === "up") {
+                    nextAction = "press";
+                }
+                void commitInlineActionConfig(action.id, config, {
+                    action: nextAction,
+                });
+            });
+        }
+
+        const holdMs = getHoldMs(config.action);
+        if (holdMs !== null) {
+            const currentHoldMs = Math.max(1, holdMs);
+            const numberEls = details.querySelectorAll<HTMLElement>(".action-detail-number");
+            const holdNumberEl = numberEls[numberEls.length - 1];
+            attachInlineNumberEditor(holdNumberEl, currentHoldMs, 1, 60000, async (nextMs) => {
+                await commitInlineActionConfig(action.id, config, {
+                    action: { hold: { duration_ms: nextMs } },
+                });
+            });
+        }
+        return;
+    }
+
+    if (config.type === "keyboard") {
+        const modePill = details.querySelector<HTMLElement>(
+            '[data-inline-role="key-mode"]',
+        );
+        if (modePill) {
+            modePill.title = t("macro.inline_cycle_mode", "Click to switch mode");
+            modePill.addEventListener("pointerdown", (event) => event.stopPropagation());
+            modePill.addEventListener("click", (event) => {
+                event.stopPropagation();
+                const holdMs = getHoldMs(config.action);
+                let nextAction: unknown = { hold: { duration_ms: 50 } };
+                if (holdMs !== null) {
+                    nextAction = "down";
+                } else if (config.action === "down") {
+                    nextAction = "up";
+                } else if (config.action === "up") {
+                    nextAction = "press";
+                }
+                void commitInlineActionConfig(action.id, config, {
+                    action: nextAction,
+                });
+            });
+        }
+
+        const combo = details.querySelector<HTMLElement>(".key-badge-combo");
+        if (combo) {
+            combo.classList.add("macro-inline-editable");
+            combo.title = t("macro.inline_edit_key", "Click to rebind key");
+            combo.addEventListener("pointerdown", (event) => event.stopPropagation());
+            combo.addEventListener("click", (event) => {
+                event.stopPropagation();
+                if (combo.dataset.capturing === "true") {
+                    return;
+                }
+                combo.dataset.capturing = "true";
+                const previousNodes = Array.from(combo.childNodes);
+                const badge = document.createElement("span");
+                badge.className = "macro-inline-capturing";
+                badge.textContent = t("macro.press_key_inline", "Press key...");
+                combo.replaceChildren(badge);
+
+                const cleanup = () => {
+                    window.removeEventListener("keydown", onKeyDown, true);
+                    window.removeEventListener("pointerdown", onOutsidePointer, true);
+                    delete combo.dataset.capturing;
+                };
+
+                const restore = () => {
+                    cleanup();
+                    if (combo.isConnected) {
+                        combo.replaceChildren(...previousNodes);
+                    }
+                };
+
+                const onOutsidePointer = (ev: PointerEvent) => {
+                    if (!item.contains(ev.target as Node)) {
+                        restore();
+                    }
+                };
+
+                const onKeyDown = (ev: KeyboardEvent) => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    if (ev.key === "Escape") {
+                        restore();
+                        return;
+                    }
+                    const mapped = mapInlineKeyboardEvent(ev);
+                    if (!mapped) {
+                        return;
+                    }
+                    cleanup();
+                    void commitInlineActionConfig(action.id, config, {
+                        key: mapped.key,
+                        text: null,
+                        modifiers: mapped.modifiers,
+                    });
+                };
+
+                window.addEventListener("keydown", onKeyDown, true);
+                window.addEventListener("pointerdown", onOutsidePointer, true);
+            });
+        }
+
+        const holdMs = getHoldMs(config.action);
+        if (holdMs !== null) {
+            const currentHoldMs = Math.max(1, holdMs);
+            const suffixNumberEl = details.querySelector<HTMLElement>(
+                ".action-detail-suffix .action-detail-number",
+            );
+            attachInlineNumberEditor(suffixNumberEl, currentHoldMs, 1, 60000, async (nextMs) => {
+                await commitInlineActionConfig(action.id, config, {
+                    action: { hold: { duration_ms: nextMs } },
+                });
+            });
+        }
+    }
+}
+
 function createActionElement(
     action: (typeof macroState.actions)[number],
     animate = false,
@@ -974,11 +1423,16 @@ function createActionElement(
     `;
 
     const details = item.querySelector(".action-details");
+    const rawConfig = macroState.rawActions.find(
+        (entry) => Number(entry.id) === action.id,
+    )?.config;
+
     if (details && action.detailKeys?.length) {
         details.classList.add("action-details-keys");
         const prefix = document.createElement("span");
-        prefix.className = "action-detail-text";
-        prefix.textContent = `${action.name.replace(t("macro.key_prefix", "Key "), "")} `;
+        prefix.className = "macro-inline-pill";
+        prefix.dataset.inlineRole = "key-mode";
+        prefix.textContent = action.name.replace(t("macro.key_prefix", "Key "), "").trim();
         details.appendChild(prefix);
 
         const combo = document.createElement("span");
@@ -992,8 +1446,99 @@ function createActionElement(
             appendHighlightedDetails(suffix, action.detailSuffix);
             details.appendChild(suffix);
         }
+    } else if (details && action.type === "mouse") {
+        const btnRaw = String(rawConfig?.button || "left").toLowerCase();
+        const btnLabels: Record<string, string> = {
+            left: "LMB",
+            right: "RMB",
+            middle: "MMB",
+            x1: "X1",
+            x2: "X2",
+        };
+        const holdMs = getHoldMs(rawConfig?.action);
+        const modeLabel =
+            holdMs !== null
+                ? t("hold", "Hold")
+                : rawConfig?.action === "down"
+                  ? t("config.down", "Down")
+                  : rawConfig?.action === "up"
+                    ? t("config.up", "Up")
+                    : t("macro.quick_click", "Click");
+
+        const btnPill = document.createElement("span");
+        btnPill.className = "macro-inline-pill";
+        btnPill.dataset.inlineRole = "mouse-button";
+        btnPill.textContent = btnLabels[btnRaw] || btnRaw.toUpperCase();
+        details.appendChild(btnPill);
+
+        const modePill = document.createElement("span");
+        modePill.className = "macro-inline-pill";
+        modePill.dataset.inlineRole = "mouse-mode";
+        modePill.textContent = modeLabel.toLowerCase();
+        details.appendChild(modePill);
+
+        appendHighlightedDetails(
+            details,
+            ` ${action.details.charAt(0).toLowerCase()}${action.details.slice(1)}`,
+        );
+    } else if (details && action.type === "scroll") {
+        const dirText =
+            Number(rawConfig?.clicks || 0) < 0
+                ? t("config.down", "Down")
+                : t("config.up", "Up");
+        const dirIdx = action.details.indexOf(dirText);
+        if (dirIdx >= 0) {
+            const before = action.details.slice(0, dirIdx);
+            const after = action.details.slice(dirIdx + dirText.length);
+            if (before) {
+                appendHighlightedDetails(details, before);
+            }
+            const dirPill = document.createElement("span");
+            dirPill.className = "macro-inline-pill";
+            dirPill.dataset.inlineRole = "scroll-dir";
+            dirPill.textContent = dirText;
+            details.appendChild(dirPill);
+            if (after) {
+                appendHighlightedDetails(details, after);
+            }
+        } else {
+            appendHighlightedDetails(details, getActionSummary(action));
+        }
+    } else if (details && action.type === "move") {
+        const summary = getActionSummary(action);
+        const styleMatch = summary.match(/\s*\(([^)]+)\)\s*$/);
+        const before = styleMatch
+            ? summary.slice(0, styleMatch.index).trimEnd()
+            : summary;
+        appendHighlightedDetails(details, before);
+
+        const rawStyle = String(rawConfig?.style || "instant");
+        let styleLabel = "instant";
+        let styleDurationMs: number | null = null;
+        if (rawStyle.startsWith("linear_")) {
+            styleLabel = "linear";
+            styleDurationMs = Math.max(1, Number.parseInt(rawStyle.slice(7), 10) || 300);
+        } else if (rawStyle.startsWith("smooth_")) {
+            styleLabel = "smooth";
+            const parts = rawStyle.split("_");
+            styleDurationMs = Math.max(1, Number.parseInt(parts[1] || "300", 10) || 300);
+        }
+
+        const stylePill = document.createElement("span");
+        stylePill.className = "macro-inline-pill";
+        stylePill.dataset.inlineRole = "move-style";
+        stylePill.textContent = styleLabel;
+        details.appendChild(stylePill);
+
+        if (styleDurationMs !== null) {
+            appendHighlightedDetails(details, `${styleDurationMs}ms`);
+        }
     } else if (details) {
         appendHighlightedDetails(details, getActionSummary(action));
+    }
+
+    if (details) {
+        attachInlineEditors(item, action, details);
     }
 
     const dragHandle = item.querySelector<HTMLElement>(".action-drag-handle");

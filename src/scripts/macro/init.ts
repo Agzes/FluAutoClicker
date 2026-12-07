@@ -22,6 +22,7 @@ import {
 } from "./recording";
 import { applyRepeatModeToUi, initRepeatSettingsListeners, refreshMacroRepeatIndicators } from "./repeat";
 import {
+    getSelectedMacroActionIds,
     renderActions,
     loadActionsFromBackend,
     updateCurrentActionHighlight,
@@ -116,7 +117,6 @@ function initRecordButton(recordButton: HTMLElement | null) {
 }
 
 function initAddActionDrawer() {
-    const addButton = document.getElementById("macro-add-btn");
     const selectionView = document.getElementById("macro-add-selection-view");
     const configView = document.getElementById("macro-config-view");
     const configContent = document.getElementById("macro-config-content");
@@ -125,7 +125,6 @@ function initAddActionDrawer() {
     const backButton = document.getElementById("macro-config-back");
 
     if (
-        !addButton ||
         !selectionView ||
         !configView ||
         !configContent ||
@@ -134,8 +133,40 @@ function initAddActionDrawer() {
         return;
     }
 
+    const quickAddTypes = ["mouse", "move", "keyboard", "sleep", "scroll"] as const;
+    const lastQuickConfig: Record<string, Record<string, unknown>> = {
+        mouse: {
+            type: "mouse",
+            button: "left",
+            action: "press",
+            clicks: 1,
+            position: null,
+        },
+        move: {
+            type: "move",
+            x: 0,
+            y: 0,
+            style: "instant",
+        },
+        keyboard: {
+            type: "keyboard",
+            key: "a",
+            modifiers: [],
+            action: "press",
+        },
+        sleep: {
+            type: "sleep",
+            duration_ms: 100,
+        },
+        scroll: {
+            type: "scroll",
+            clicks: -1,
+        },
+    };
+
     let currentType: MacroActionType | null = null;
     let editingActionId: number | null = null;
+    let quickAddBusy = false;
 
     const showSelectionView = () => {
         editingActionId = null;
@@ -146,111 +177,7 @@ function initAddActionDrawer() {
         configView.style.display = "none";
     };
 
-    addButton.addEventListener("click", () => {
-        showSelectionView();
-        openDrawer(
-            "section-macro-add",
-            t("macro.drawer.add_title", "Add Macro Action"),
-            "&#58490;",
-        );
-    });
-
-    document.querySelectorAll(".macro-add-item-trigger").forEach((trigger) => {
-        trigger.addEventListener("click", () => {
-            const actionType = trigger.getAttribute("data-action");
-            if (
-                !actionType ||
-                !["mouse", "move", "keyboard", "sleep", "scroll"].includes(
-                    actionType,
-                )
-            ) {
-                return;
-            }
-
-            currentType = actionType as MacroActionType;
-            selectionView.style.display = "none";
-            configView.style.display = "flex";
-            configView.classList.remove("view-fade-in");
-            void configView.offsetWidth;
-            configView.classList.add("view-fade-in");
-
-            configTitle.textContent = t(
-                "macro.configure_action",
-                "Configure {type} Action",
-                {
-                    type:
-                        currentType.charAt(0).toUpperCase() +
-                        currentType.slice(1),
-                },
-            );
-            configContent.innerHTML = generateConfigUi(currentType);
-            applyMouseButtonSupport(configContent);
-            setupConfigListeners(currentType, configContent);
-
-            window.setTimeout(() => {
-                configContent
-                    .querySelectorAll(".toggle-row, .multi-button-row")
-                    .forEach((row) => {
-                        const activeButton =
-                            row.querySelector<HTMLElement>(".active");
-                        if (!activeButton) {
-                            return;
-                        }
-
-                        createSlideIndicator(row, activeButton, true);
-                        if (activeButton.dataset.value === "hold") {
-                            row.parentElement
-                                ?.querySelector(".expandable-content")
-                                ?.classList.add("expanded");
-                        }
-                        if (activeButton.dataset.value === "custom") {
-                            document
-                                .getElementById("cfg-mouse-coord-section")
-                                ?.classList.add("expanded");
-                        }
-                    });
-            }, 50);
-        });
-    });
-
-    window.addEventListener("flu:edit-macro-action", (event: Event) => {
-        const detail = (event as CustomEvent<{ actionId: number }>).detail;
-        const actionId = detail.actionId;
-
-        const rawAction = macroState.rawActions?.find(
-            (a) => Number(a.id) === actionId,
-        );
-        if (!rawAction || !rawAction.config?.type) {
-            return;
-        }
-
-        editingActionId = actionId;
-        currentType = rawAction.config.type;
-
-        selectionView.style.display = "none";
-        configView.style.display = "flex";
-        configView.classList.remove("view-fade-in");
-        void configView.offsetWidth;
-        configView.classList.add("view-fade-in");
-
-        configTitle.textContent = t(
-            "macro.configure_action",
-            "Configure {type} Action",
-            {
-                type:
-                    currentType.charAt(0).toUpperCase() + currentType.slice(1),
-            },
-        );
-        configContent.innerHTML = generateConfigUi(currentType);
-        applyMouseButtonSupport(configContent);
-        setupConfigListeners(currentType, configContent, rawAction.config);
-
-        openDrawer(
-            "section-macro-add",
-            t("macro.drawer.edit_title", "Edit Macro Action"),
-            "&#57714;",
-        );
-
+    const syncConfigIndicators = () => {
         window.setTimeout(() => {
             configContent
                 .querySelectorAll(".toggle-row, .multi-button-row")
@@ -274,6 +201,149 @@ function initAddActionDrawer() {
                     }
                 });
         }, 50);
+    };
+
+    const openConfigDrawerFor = (
+        actionType: MacroActionType,
+        options: {
+            editingId?: number | null;
+            rawConfig?: Record<string, unknown>;
+            showBack?: boolean;
+        } = {},
+    ) => {
+        editingActionId = options.editingId ?? null;
+        currentType = actionType;
+        selectionView.style.display = "none";
+        configView.style.display = "flex";
+        configView.classList.remove("view-fade-in");
+        void configView.offsetWidth;
+        configView.classList.add("view-fade-in");
+
+        if (backButton) {
+            backButton.style.display = options.showBack ? "" : "none";
+        }
+
+        configTitle.textContent = t(
+            "macro.configure_action",
+            "Configure {type} Action",
+            {
+                type:
+                    currentType.charAt(0).toUpperCase() +
+                    currentType.slice(1),
+            },
+        );
+        configContent.innerHTML = generateConfigUi(currentType);
+        applyMouseButtonSupport(configContent);
+        setupConfigListeners(currentType, configContent, options.rawConfig);
+
+        openDrawer(
+            "section-macro-add",
+            editingActionId !== null
+                ? t("macro.drawer.edit_title", "Edit Macro Action")
+                : t("macro.drawer.add_title", "Add Macro Action"),
+            editingActionId !== null ? "&#57714;" : "&#58490;",
+        );
+        syncConfigIndicators();
+    };
+
+    document.querySelectorAll(".macro-add-item-trigger").forEach((trigger) => {
+        trigger.addEventListener("click", () => {
+            const actionType = trigger.getAttribute("data-action");
+            if (
+                !actionType ||
+                !quickAddTypes.includes(actionType as (typeof quickAddTypes)[number])
+            ) {
+                return;
+            }
+
+            openConfigDrawerFor(actionType as MacroActionType, { showBack: true });
+        });
+    });
+
+    document
+        .querySelectorAll<HTMLElement>(".macro-quick-add-btn[data-action]")
+        .forEach((button) => {
+            const actionType = button.getAttribute("data-action");
+            if (
+                !actionType ||
+                !quickAddTypes.includes(actionType as (typeof quickAddTypes)[number])
+            ) {
+                return;
+            }
+
+            button.addEventListener("click", async () => {
+                if (quickAddBusy) {
+                    return;
+                }
+                const payload = lastQuickConfig[actionType];
+                if (!payload) {
+                    return;
+                }
+
+                quickAddBusy = true;
+                try {
+                    const selected = getSelectedMacroActionIds();
+                    const afterId =
+                        selected.length > 0
+                            ? selected[selected.length - 1]
+                            : null;
+                    const newIds = await invoke<number[]>("add_macro_actions", {
+                        actionJsons: [JSON.stringify(payload)],
+                        action_jsons: [JSON.stringify(payload)],
+                        afterId,
+                        after_id: afterId,
+                    });
+                    await loadActionsFromBackend({ animateNew: true });
+                    const insertedId = newIds[0];
+                    if (insertedId !== undefined) {
+                        const listItem = document.querySelector<HTMLElement>(
+                            `.macro-action-item[data-action-id="${insertedId}"]`,
+                        );
+                        listItem?.scrollIntoView({
+                            block: "nearest",
+                            behavior: "smooth",
+                        });
+                    }
+                } catch (error) {
+                    console.error("Failed to quick-add macro action", error);
+                    notify(
+                        t(
+                            "macro.action_save_error",
+                            "Could not save this macro action. Check the values and try again.",
+                        ),
+                        "error",
+                        2600,
+                    );
+                } finally {
+                    quickAddBusy = false;
+                }
+            });
+
+            button.addEventListener("contextmenu", (event) => {
+                event.preventDefault();
+                openConfigDrawerFor(actionType as MacroActionType, {
+                    rawConfig: lastQuickConfig[actionType],
+                    showBack: false,
+                });
+            });
+        });
+
+    window.addEventListener("flu:edit-macro-action", (event: Event) => {
+        const detail = (event as CustomEvent<{ actionId: number }>).detail;
+        const actionId = detail.actionId;
+
+        const rawAction = macroState.rawActions?.find(
+            (a) => Number(a.id) === actionId,
+        );
+        if (!rawAction || !rawAction.config?.type) {
+            return;
+        }
+
+        openConfigDrawerFor(rawAction.config.type, {
+            editingId: actionId,
+            rawConfig: rawAction.config,
+            showBack: false,
+        });
     });
 
     backButton?.addEventListener("click", showSelectionView);
@@ -305,9 +375,15 @@ function initAddActionDrawer() {
                     1800,
                 );
             } else {
-                await invoke("add_macro_action", {
-                    actionJson,
-                    action_json: actionJson,
+                lastQuickConfig[currentType] = payload;
+                const selected = getSelectedMacroActionIds();
+                const afterId =
+                    selected.length > 0 ? selected[selected.length - 1] : null;
+                await invoke<number[]>("add_macro_actions", {
+                    actionJsons: [actionJson],
+                    action_jsons: [actionJson],
+                    afterId,
+                    after_id: afterId,
                 });
                 await loadActionsFromBackend({ animateNew: true });
                 notify(

@@ -622,5 +622,17 @@
     "input_test.sb_hits": "Hits",
     "input_test.sb_rate": "Rate",
     "input_test.clicks_short": "Clicks",
-    "input_test.scrolls_short": "Scroll"
+    "input_test.scrolls_short": "Scroll",
+    "macro.quick_click": "Click",
+    "macro.quick_move": "Move",
+    "macro.quick_key": "Key",
+    "macro.quick_delay": "Delay",
+    "macro.quick_scroll": "Scroll",
+    "macro.quick_add_hint": "Click to add, right-click to configure",
+    "macro.inline_edit_hint": "Click to edit",
+    "macro.inline_cycle_button": "Click to switch button",
+    "macro.inline_edit_key": "Click to rebind key",
+    "macro.press_key_inline": "Press key...",
+    "macro.inline_toggle_dir": "Click to flip direction",
+    "macro.inline_cycle_mode": "Click to switch mode"
 }

@@ -622,5 +622,17 @@
     "input_test.sb_hits": "Acertos",
     "input_test.sb_rate": "Taxa",
     "input_test.clicks_short": "Cliques",
-    "input_test.scrolls_short": "Rolagem"
+    "input_test.scrolls_short": "Rolagem",
+    "macro.quick_click": "Clique",
+    "macro.quick_move": "Mover",
+    "macro.quick_key": "Tecla",
+    "macro.quick_delay": "Pausa",
+    "macro.quick_scroll": "Rolar",
+    "macro.quick_add_hint": "Clique para adicionar, botão direito para configurar",
+    "macro.inline_edit_hint": "Clique para editar",
+    "macro.inline_cycle_button": "Clique para alternar botão",
+    "macro.inline_edit_key": "Clique para redefinir tecla",
+    "macro.press_key_inline": "Pressione uma tecla...",
+    "macro.inline_toggle_dir": "Clique para inverter direção",
+    "macro.inline_cycle_mode": "Clique para alternar modo"
 }

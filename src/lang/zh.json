@@ -622,5 +622,17 @@
     "input_test.sb_hits": "触发",
     "input_test.sb_rate": "速率",
     "input_test.clicks_short": "点击",
-    "input_test.scrolls_short": "滚轮"
+    "input_test.scrolls_short": "滚轮",
+    "macro.quick_click": "点击",
+    "macro.quick_move": "移动",
+    "macro.quick_key": "按键",
+    "macro.quick_delay": "延迟",
+    "macro.quick_scroll": "滚轮",
+    "macro.quick_add_hint": "左键直接添加，右键打开配置",
+    "macro.inline_edit_hint": "点击编辑",
+    "macro.inline_cycle_button": "点击切换按键",
+    "macro.inline_edit_key": "点击重新绑定按键",
+    "macro.press_key_inline": "请按键...",
+    "macro.inline_toggle_dir": "点击切换方向",
+    "macro.inline_cycle_mode": "点击切换模式"
 }

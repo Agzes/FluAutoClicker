@@ -58,7 +58,7 @@ export function parseKeyboardCombo(raw: string) {
     return { key, modifiers };
 }
 
-function parseModifierList(value: unknown): string[] {
+export function parseModifierList(value: unknown): string[] {
     if (Array.isArray(value)) {
         return value.map(String).map((part) => part.trim().toLowerCase()).filter(Boolean);
     }
@@ -78,6 +78,101 @@ export function getHoldMs(action: unknown): number | null {
         const hold = (action as { hold?: { duration_ms?: unknown } }).hold;
         const duration = Number(hold?.duration_ms);
         return Number.isFinite(duration) ? duration : null;
+    }
+
+    return null;
+}
+
+export function rawConfigToBackendPayload(
+    rawConfig: Record<string, unknown>,
+): Record<string, unknown> | null {
+    const type = String(rawConfig.type || "");
+    if (type === "mouse") {
+        const holdMs = getHoldMs(rawConfig.action);
+        const action =
+            holdMs !== null
+                ? { hold: { duration_ms: Math.max(1, holdMs) } }
+                : rawConfig.action === "down" || rawConfig.action === "up"
+                  ? rawConfig.action
+                  : "press";
+
+        let position: [number, number] | null = null;
+        if (Array.isArray(rawConfig.position) && rawConfig.position.length >= 2) {
+            position = [
+                Math.round(Number(rawConfig.position[0]) || 0),
+                Math.round(Number(rawConfig.position[1]) || 0),
+            ];
+        } else if (typeof rawConfig.position === "string" && rawConfig.position.includes(",")) {
+            const [rawX, rawY] = rawConfig.position.split(",");
+            position = [
+                Math.round(Number(rawX) || 0),
+                Math.round(Number(rawY) || 0),
+            ];
+        }
+
+        return {
+            type: "mouse",
+            button: String(rawConfig.button || "left").toLowerCase(),
+            action,
+            clicks: Math.min(3, Math.max(1, Number(rawConfig.clicks) || 1)),
+            position,
+        };
+    }
+
+    if (type === "move") {
+        let style: unknown = "instant";
+        const rawStyle = rawConfig.style;
+        if (typeof rawStyle === "string") {
+            if (rawStyle.startsWith("linear_")) {
+                const dur = Math.max(1, Number.parseInt(rawStyle.slice(7), 10) || 300);
+                style = { linear: { duration_ms: dur } };
+            } else if (rawStyle.startsWith("smooth_")) {
+                const parts = rawStyle.split("_");
+                const dur = Math.max(1, Number.parseInt(parts[1] || "300", 10) || 300);
+                style = { smooth: { path: [], duration_ms: dur } };
+            }
+        } else if (rawStyle && typeof rawStyle === "object") {
+            style = rawStyle;
+        }
+
+        return {
+            type: "move",
+            x: Math.round(Number(rawConfig.x) || 0),
+            y: Math.round(Number(rawConfig.y) || 0),
+            style,
+        };
+    }
+
+    if (type === "keyboard") {
+        const holdMs = getHoldMs(rawConfig.action);
+        const action =
+            holdMs !== null
+                ? { hold: { duration_ms: Math.max(1, holdMs) } }
+                : rawConfig.action === "down" || rawConfig.action === "up"
+                  ? rawConfig.action
+                  : "press";
+
+        return {
+            type: "keyboard",
+            key: String(rawConfig.key || "a"),
+            text: typeof rawConfig.text === "string" && rawConfig.text.length > 0 ? rawConfig.text : null,
+            modifiers: parseModifierList(rawConfig.modifiers),
+            action,
+        };
+    }
+
+    if (type === "sleep") {
+        return {
+            type: "sleep",
+            duration_ms: Math.max(1, Math.round(Number(rawConfig.duration_ms) || 100)),
+        };
+    }
+
+    if (type === "scroll") {
+        return {
+            type: "scroll",
+            clicks: Math.round(Number(rawConfig.clicks) || 0),
+        };
     }
 
     return null;
