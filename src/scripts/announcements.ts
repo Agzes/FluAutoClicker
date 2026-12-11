@@ -11,7 +11,7 @@ import { compareVersions } from "./semver";
 const ANNOUNCEMENT_URL =
     "https://raw.githubusercontent.com/Agzes/FluAutoClicker/next/docs/updates/announcement.json";
 const CACHE_STORAGE_KEY = "flu-announcement-cache-v1";
-const DISMISSED_STORAGE_KEY = "flu-dismissed-announcements-v1";
+const DISMISSED_STORAGE_KEY = "flu-dismissed-announcements-v1"; // gitleaks:allow
 const CHECK_TTL_MS = 60 * 60 * 1000;
 const sessionDismissedIds = new Set<string>();
 
