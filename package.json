@@ -24,7 +24,7 @@
     "@tauri-apps/api": "^2.12.5",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-opener": "^2",
-    "lucide-static": "^1.83.0"
+    "lucide-static": "^1.89.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
