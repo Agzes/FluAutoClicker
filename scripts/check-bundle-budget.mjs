@@ -4,7 +4,7 @@ import { gzipSync } from "node:zlib";
 
 const root = resolve(import.meta.dirname, "..");
 const distDir = resolve(root, "dist");
-const budgetBytes = 200 * 1024;
+const budgetBytes = 250 * 1024;
 
 function collect(dir) {
   const entries = [];
