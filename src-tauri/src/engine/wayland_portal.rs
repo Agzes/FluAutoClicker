@@ -5,12 +5,13 @@ use std::sync::{Mutex, OnceLock};
 
 use futures_core::Stream;
 use tauri::AppHandle;
-use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
+use zbus::{ObjectPath, OwnedObjectPath, OwnedVariant, Variant};
 
 use crate::engine::state::{HotkeyAction, RuntimeHotkeys};
 
 const PORTAL_BUS_NAME: &str = "org.freedesktop.portal.Desktop";
 const PORTAL_OBJECT_PATH: &str = "/org/freedesktop/portal/desktop";
+const PROPERTIES_IFACE: &str = "org.freedesktop.DBus.Properties";
 const GLOBAL_SHORTCUTS_IFACE: &str = "org.freedesktop.portal.GlobalShortcuts";
 const REGISTRY_IFACE: &str = "org.freedesktop.portal.Registry";
 const REQUEST_IFACE: &str = "org.freedesktop.portal.Request";
@@ -41,7 +42,7 @@ async fn ensure_connection() -> Result<zbus::Connection, String> {
             )
             .await
             {
-                let options: HashMap<&str, Value<'_>> = HashMap::new();
+                let options: HashMap<&str, Variant<'_>> = HashMap::new();
                 if let Err(error) = registry.call_method("Register", &(APP_ID, options)).await {
                     log::debug!("XDG Portal Registry.Register skipped: {error}");
                 }
@@ -63,39 +64,51 @@ fn portal_supported() -> bool {
 }
 
 fn query_portal_supported() -> bool {
-    let Ok(connection) = zbus::blocking::Connection::session() else {
-        log::debug!("Wayland portal hotkeys: failed to connect to session D-Bus");
-        return false;
-    };
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let supported = zbus::block_on(async {
+            let Ok(connection) = zbus::Connection::session().await else {
+                log::debug!("Wayland portal hotkeys: failed to connect to session D-Bus");
+                return false;
+            };
 
-    let Ok(proxy) = zbus::blocking::fdo::PropertiesProxy::builder(&connection)
-        .destination(PORTAL_BUS_NAME)
-        .and_then(|builder| builder.path(PORTAL_OBJECT_PATH))
-        .map(|builder| builder.build())
-    else {
-        return false;
-    };
+            let Ok(proxy) = zbus::Proxy::new(
+                &connection,
+                PORTAL_BUS_NAME,
+                PORTAL_OBJECT_PATH,
+                PROPERTIES_IFACE,
+            )
+            .await
+            else {
+                return false;
+            };
 
-    let Ok(proxy) = proxy else {
-        return false;
-    };
+            let Ok(iface_name) = zbus::names::InterfaceName::try_from(GLOBAL_SHORTCUTS_IFACE)
+            else {
+                return false;
+            };
 
-    let Ok(iface_name) = zbus::names::InterfaceName::try_from(GLOBAL_SHORTCUTS_IFACE) else {
-        return false;
-    };
+            let version: Result<OwnedVariant, _> =
+                proxy.call("Get", &(iface_name.as_str(), "version")).await;
+            match version {
+                Ok(version) => {
+                    let ver = u32::try_from(&version).unwrap_or(1);
+                    PORTAL_VERSION.store(ver, Ordering::Relaxed);
+                    log::info!("XDG GlobalShortcuts portal detected (version: {ver})");
+                    true
+                }
+                Err(error) => {
+                    log::debug!("XDG GlobalShortcuts portal unavailable: {error}");
+                    false
+                }
+            }
+        });
+        let _ = sender.send(supported);
+    });
 
-    match proxy.get(iface_name, "version") {
-        Ok(version) => {
-            let ver = u32::try_from(&version).unwrap_or(1);
-            PORTAL_VERSION.store(ver, Ordering::Relaxed);
-            log::info!("XDG GlobalShortcuts portal detected (version: {ver})");
-            true
-        }
-        Err(error) => {
-            log::debug!("XDG GlobalShortcuts portal unavailable: {error}");
-            false
-        }
-    }
+    receiver
+        .recv_timeout(std::time::Duration::from_secs(10))
+        .unwrap_or(false)
 }
 
 pub fn is_active() -> bool {
@@ -151,7 +164,7 @@ async fn next_stream_item<S: Stream + Unpin>(stream: &mut S) -> Option<S::Item> 
 fn handle_shortcut_signal(app: &AppHandle, msg: &zbus::Message, pressed: bool) {
     let Ok((session_handle, shortcut_id, _timestamp, _options)) =
         msg.body()
-            .deserialize::<(OwnedObjectPath, String, u64, HashMap<String, OwnedValue>)>()
+            .deserialize::<(OwnedObjectPath, String, u64, HashMap<String, OwnedVariant>)>()
     else {
         return;
     };
@@ -225,9 +238,12 @@ async fn sync_session_on_startup(hotkeys: &RuntimeHotkeys) -> Result<(), String>
     let session_token = next_token("session");
     let req_path = predicted_request_path(&connection, &handle_token)?;
     let responses = subscribe_request_response(&connection, &req_path).await?;
-    let mut create_opts: HashMap<&str, Value<'_>> = HashMap::new();
-    create_opts.insert("handle_token", Value::from(handle_token.as_str()));
-    create_opts.insert("session_handle_token", Value::from(session_token.as_str()));
+    let mut create_opts: HashMap<&str, Variant<'_>> = HashMap::new();
+    create_opts.insert("handle_token", Variant::from(handle_token.as_str()));
+    create_opts.insert(
+        "session_handle_token",
+        Variant::from(session_token.as_str()),
+    );
 
     let _: OwnedObjectPath = portal
         .call("CreateSession", &(create_opts,))
@@ -251,8 +267,8 @@ async fn sync_session_on_startup(hotkeys: &RuntimeHotkeys) -> Result<(), String>
     let list_token = next_token("list");
     let list_req_path = predicted_request_path(&connection, &list_token)?;
     let list_responses = subscribe_request_response(&connection, &list_req_path).await?;
-    let mut list_opts: HashMap<&str, Value<'_>> = HashMap::new();
-    list_opts.insert("handle_token", Value::from(list_token.as_str()));
+    let mut list_opts: HashMap<&str, Variant<'_>> = HashMap::new();
+    list_opts.insert("handle_token", Variant::from(list_token.as_str()));
     let session_obj = ObjectPath::try_from(session_handle.as_str())
         .map_err(|e| format!("Invalid session_handle path: {e}"))?;
 
@@ -266,7 +282,7 @@ async fn sync_session_on_startup(hotkeys: &RuntimeHotkeys) -> Result<(), String>
         && list_results
             .get("shortcuts")
             .and_then(|val| {
-                <Vec<(String, HashMap<String, OwnedValue>)>>::try_from(val.clone()).ok()
+                <Vec<(String, HashMap<String, OwnedVariant>)>>::try_from(val.clone()).ok()
             })
             .is_some_and(|list| !list.is_empty());
 
@@ -336,13 +352,13 @@ async fn subscribe_request_response(
 
 async fn await_request_response(
     mut responses: zbus::proxy::SignalStream<'static>,
-) -> Result<(u32, HashMap<String, OwnedValue>), String> {
+) -> Result<(u32, HashMap<String, OwnedVariant>), String> {
     let msg = next_stream_item(&mut responses)
         .await
         .ok_or_else(|| "Portal Request::Response stream closed".to_string())?;
 
     msg.body()
-        .deserialize::<(u32, HashMap<String, OwnedValue>)>()
+        .deserialize::<(u32, HashMap<String, OwnedVariant>)>()
         .map_err(|e| format!("Failed to parse Request::Response: {e}"))
 }
 
@@ -352,7 +368,7 @@ async fn bind_shortcuts_on_session(
     session_handle: &str,
     hotkeys: &RuntimeHotkeys,
 ) -> Result<(), String> {
-    let mut shortcuts: Vec<(&str, HashMap<&str, Value<'_>>)> = Vec::new();
+    let mut shortcuts: Vec<(&str, HashMap<&str, Variant<'_>>)> = Vec::new();
     let mut owned_triggers: Vec<(&'static str, &'static str, String)> = Vec::new();
 
     let action = HotkeyAction::ToggleStartStop;
@@ -366,17 +382,17 @@ async fn bind_shortcuts_on_session(
     }
 
     for (id, desc, trigger) in &owned_triggers {
-        let mut props: HashMap<&str, Value<'_>> = HashMap::new();
-        props.insert("description", Value::from(*desc));
-        props.insert("preferred_trigger", Value::from(trigger.as_str()));
+        let mut props: HashMap<&str, Variant<'_>> = HashMap::new();
+        props.insert("description", Variant::from(*desc));
+        props.insert("preferred_trigger", Variant::from(trigger.as_str()));
         shortcuts.push((*id, props));
     }
 
     let bind_token = next_token("bind");
     let bind_req_path = predicted_request_path(connection, &bind_token)?;
     let bind_responses = subscribe_request_response(connection, &bind_req_path).await?;
-    let mut bind_opts: HashMap<&str, Value<'_>> = HashMap::new();
-    bind_opts.insert("handle_token", Value::from(bind_token.as_str()));
+    let mut bind_opts: HashMap<&str, Variant<'_>> = HashMap::new();
+    bind_opts.insert("handle_token", Variant::from(bind_token.as_str()));
 
     let session_obj = ObjectPath::try_from(session_handle)
         .map_err(|e| format!("Invalid session_handle path: {e}"))?;
@@ -424,9 +440,12 @@ async fn apply_hotkeys_async(hotkeys: &RuntimeHotkeys) -> Result<(), String> {
     let session_token = next_token("session");
     let req_path = predicted_request_path(&connection, &handle_token)?;
     let responses = subscribe_request_response(&connection, &req_path).await?;
-    let mut create_opts: HashMap<&str, Value<'_>> = HashMap::new();
-    create_opts.insert("handle_token", Value::from(handle_token.as_str()));
-    create_opts.insert("session_handle_token", Value::from(session_token.as_str()));
+    let mut create_opts: HashMap<&str, Variant<'_>> = HashMap::new();
+    create_opts.insert("handle_token", Variant::from(handle_token.as_str()));
+    create_opts.insert(
+        "session_handle_token",
+        Variant::from(session_token.as_str()),
+    );
 
     let _: OwnedObjectPath = portal
         .call("CreateSession", &(create_opts,))
@@ -474,8 +493,8 @@ pub async fn configure_shortcuts(hotkeys: &RuntimeHotkeys) -> Result<(), String>
                 let session_obj = ObjectPath::try_from(session_handle.as_str())
                     .map_err(|e| format!("Invalid session_handle path: {e}"))?;
                 let token = next_token("configure");
-                let mut opts: HashMap<&str, Value<'_>> = HashMap::new();
-                opts.insert("handle_token", Value::from(token.as_str()));
+                let mut opts: HashMap<&str, Variant<'_>> = HashMap::new();
+                opts.insert("handle_token", Variant::from(token.as_str()));
 
                 portal
                     .call_noreply("ConfigureShortcuts", &(session_obj, "", opts))
