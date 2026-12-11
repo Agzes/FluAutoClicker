@@ -125,7 +125,8 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+      - if: runner.os != 'Windows'
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: taplo
 
@@ -154,6 +155,7 @@ jobs:
         run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
 
       - name: TOML format check
+        if: runner.os != 'Windows'
         run: taplo check src-tauri/Cargo.toml
 
       - name: Rust clippy
