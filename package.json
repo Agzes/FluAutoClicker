@@ -22,13 +22,13 @@
   },
   "dependencies": {
     "@tauri-apps/api": "^2.12.5",
-    "@tauri-apps/plugin-dialog": "^2.8.3",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-opener": "^2",
     "lucide-static": "^1.83.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@tauri-apps/cli": "~2.12.6",
+    "@tauri-apps/cli": "~2.13.0",
     "eslint": "^10.16.0",
     "globals": "^17.14.0",
     "stylelint": "^17.16.0",
