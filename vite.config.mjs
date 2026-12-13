@@ -21,6 +21,7 @@ function resolveBuildSha() {
 
 const buildSha = resolveBuildSha();
 const buildTime = new Date().toISOString();
+const buildChannel = (process.env.FLU_BUILD_CHANNEL || "").trim().toLowerCase();
 
 const host = process.env.TAURI_DEV_HOST;
 const devHost = host || "127.0.0.1";
@@ -32,6 +33,7 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(packageJson.version),
     __BUILD_SHA__: JSON.stringify(buildSha),
     __BUILD_TIME__: JSON.stringify(buildTime),
+    __BUILD_CHANNEL__: JSON.stringify(buildChannel),
   },
   server: {
     port: 1420,

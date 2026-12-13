@@ -172,6 +172,8 @@ jobs:
 
       - name: Build Tauri app
         shell: pwsh
+        env:
+          FLU_BUILD_CHANNEL: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && 'nightly' || '' }}
         run: |
           $version = node -p "require('./package.json').version"
           if ($version -match 'beta') {
