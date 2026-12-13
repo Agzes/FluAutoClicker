@@ -32,6 +32,7 @@ const UPDATE_SNOOZE_STORAGE_KEY = "update_snoozed_until_by_version";
 const BUILD_VERSION = __APP_VERSION__;
 const BUILD_SHA = __BUILD_SHA__;
 const BUILD_TIME = __BUILD_TIME__;
+const IS_NIGHTLY_BUILD = __BUILD_CHANNEL__ === "nightly";
 
 type UpdateManifest = {
     version: string;
@@ -119,7 +120,9 @@ function getSelectedChannel(): UpdateChannel {
         .getItem(UPDATE_CHANNEL_STORAGE_KEY)
         ?.trim()
         .toLowerCase();
-    return stored === "nightly" ? "nightly" : "latest";
+    if (stored === "nightly") return "nightly";
+    if (stored === "latest") return "latest";
+    return IS_NIGHTLY_BUILD ? "nightly" : "latest";
 }
 
 function setChannelPill() {
@@ -502,14 +505,15 @@ function hideModal(modal: HTMLElement | null) {
 }
 
 function updateModalText(manifest: UpdateManifest) {
-    const version = normalizeVersion(manifest.version);
+    const isNightly = /^nightly\b/i.test(manifest.version.trim());
+    const version = isNightly ? manifest.version.trim() : normalizeVersion(manifest.version);
     const versionLabel = document.getElementById("update-modal-version");
     const notesLabel = document.getElementById("update-modal-notes");
     const currentLabel = document.getElementById("update-modal-current");
     const publishedLabel = document.getElementById("update-modal-published");
 
     if (versionLabel) {
-        versionLabel.textContent = `v${version}`;
+        versionLabel.textContent = isNightly ? version : `v${version}`;
     }
 
     if (notesLabel) {
@@ -522,7 +526,15 @@ function updateModalText(manifest: UpdateManifest) {
     }
 
     if (currentLabel) {
-        currentLabel.textContent = t("updates.modal.version_comparison", "v{current} -> v{next}", { current: currentVersion, next: version });
+        currentLabel.textContent = isNightly
+            ? t("updates.modal.version_comparison", "v{current} -> {next}", {
+                  current: BUILD_SHA ? `${currentVersion} (${BUILD_SHA})` : currentVersion,
+                  next: version,
+              })
+            : t("updates.modal.version_comparison", "v{current} -> v{next}", {
+                  current: currentVersion,
+                  next: version,
+              });
     }
 
     if (publishedLabel) {
@@ -622,8 +634,16 @@ function isNightlyUpdateAvailable(manifest: UpdateManifest): boolean {
 
     const remoteMs = manifest.pub_date ? Date.parse(manifest.pub_date) : Number.NaN;
     const localMs = BUILD_TIME ? Date.parse(BUILD_TIME) : Number.NaN;
+
+    if (remoteSha && localSha && remoteSha !== localSha) {
+        if (Number.isFinite(remoteMs) && Number.isFinite(localMs)) {
+            return remoteMs >= localMs - 5 * 60 * 1000;
+        }
+        return true;
+    }
+
     if (Number.isFinite(remoteMs) && Number.isFinite(localMs)) {
-        return remoteMs > localMs + 5 * 60 * 1000;
+        return remoteMs > localMs + 60 * 1000;
     }
 
     return Boolean(remoteSha && localSha && remoteSha !== localSha);
@@ -824,6 +844,10 @@ function bindActions() {
 
     window.addEventListener("flu-update-channel-changed", () => {
         setChannelPill();
+        const channel = getSelectedChannel();
+        const cachedForChannel = readFeedCache()[channel]?.manifest ?? null;
+        lastManifest = cachedForChannel;
+        updateLatestBuildDetails(cachedForChannel);
     });
 
     const activateUpdates = () => {
@@ -879,7 +903,10 @@ export async function initUpdateChecks() {
     setVersionTag();
     setChannelPill();
     bindActions();
-    updateLatestBuildDetails(null);
+    const initialChannel = getSelectedChannel();
+    const cachedManifest = readFeedCache()[initialChannel]?.manifest ?? null;
+    lastManifest = cachedManifest;
+    updateLatestBuildDetails(cachedManifest);
     renderStatus(
         "idle",
         t("updates.idle_title", "Version checks are ready"),

@@ -398,7 +398,9 @@ function resolveUpdateChannel(
     updates?: AppConfigFile["updates"],
 ): "latest" | "nightly" {
     const raw = updates?.channel?.trim().toLowerCase();
-    return raw === "nightly" ? "nightly" : "latest";
+    if (raw === "nightly") return "nightly";
+    if (raw === "latest") return "latest";
+    return __BUILD_CHANNEL__ === "nightly" ? "nightly" : "latest";
 }
 
 function applyUpdateCheckSnapshot(config: AppConfigFile) {
