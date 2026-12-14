@@ -628,7 +628,7 @@
     "macro.quick_key": "Key",
     "macro.quick_delay": "Delay",
     "macro.quick_scroll": "Scroll",
-    "macro.quick_add_hint": "Click to add, right-click to configure",
+    "macro.quick_add_hint": "Click to add, drag to place, right-click to configure",
     "macro.inline_edit_hint": "Click to edit",
     "macro.inline_cycle_button": "Click to switch button",
     "macro.inline_edit_key": "Click to rebind key",

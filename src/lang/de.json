@@ -628,7 +628,7 @@
     "macro.quick_key": "Taste",
     "macro.quick_delay": "Pause",
     "macro.quick_scroll": "Scroll",
-    "macro.quick_add_hint": "Klick zum Hinzufügen, Rechtsklick zum Konfigurieren",
+    "macro.quick_add_hint": "Klick zum Hinzufügen, ziehen zum Platzieren, Rechtsklick zum Konfigurieren",
     "macro.inline_edit_hint": "Zum Bearbeiten klicken",
     "macro.inline_cycle_button": "Klicken zum Wechseln der Taste",
     "macro.inline_edit_key": "Klicken zum Neubelegen",

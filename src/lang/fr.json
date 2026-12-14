@@ -628,7 +628,7 @@
     "macro.quick_key": "Touche",
     "macro.quick_delay": "Délai",
     "macro.quick_scroll": "Molette",
-    "macro.quick_add_hint": "Clic pour ajouter, clic droit pour configurer",
+    "macro.quick_add_hint": "Clic pour ajouter, glisser pour placer, clic droit pour configurer",
     "macro.inline_edit_hint": "Cliquer pour modifier",
     "macro.inline_cycle_button": "Cliquer pour changer le bouton",
     "macro.inline_edit_key": "Cliquer pour changer la touche",

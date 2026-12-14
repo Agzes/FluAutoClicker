@@ -628,7 +628,7 @@
     "macro.quick_key": "Клавиша",
     "macro.quick_delay": "Пауза",
     "macro.quick_scroll": "Скролл",
-    "macro.quick_add_hint": "ЛКМ: добавить сразу, ПКМ: настроить",
+    "macro.quick_add_hint": "ЛКМ: добавить, перетащить: в нужное место, ПКМ: настроить",
     "macro.inline_edit_hint": "Нажмите для изменения",
     "macro.inline_cycle_button": "Нажмите для смены кнопки",
     "macro.inline_edit_key": "Нажмите для смены клавиши",

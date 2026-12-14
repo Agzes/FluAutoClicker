@@ -628,7 +628,7 @@
     "macro.quick_key": "按键",
     "macro.quick_delay": "延迟",
     "macro.quick_scroll": "滚轮",
-    "macro.quick_add_hint": "左键直接添加，右键打开配置",
+    "macro.quick_add_hint": "左键直接添加，拖动放置，右键打开配置",
     "macro.inline_edit_hint": "点击编辑",
     "macro.inline_cycle_button": "点击切换按键",
     "macro.inline_edit_key": "点击重新绑定按键",

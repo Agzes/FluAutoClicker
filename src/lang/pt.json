@@ -628,7 +628,7 @@
     "macro.quick_key": "Tecla",
     "macro.quick_delay": "Pausa",
     "macro.quick_scroll": "Rolar",
-    "macro.quick_add_hint": "Clique para adicionar, botão direito para configurar",
+    "macro.quick_add_hint": "Clique para adicionar, arraste para posicionar, botão direito para configurar",
     "macro.inline_edit_hint": "Clique para editar",
     "macro.inline_cycle_button": "Clique para alternar botão",
     "macro.inline_edit_key": "Clique para redefinir tecla",

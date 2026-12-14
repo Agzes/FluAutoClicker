@@ -628,7 +628,7 @@
     "macro.quick_key": "キー",
     "macro.quick_delay": "待機",
     "macro.quick_scroll": "スクロール",
-    "macro.quick_add_hint": "クリックで追加、右クリックで設定",
+    "macro.quick_add_hint": "クリックで追加、ドラッグで配置、右クリックで設定",
     "macro.inline_edit_hint": "クリックして編集",
     "macro.inline_cycle_button": "クリックしてボタン切替",
     "macro.inline_edit_key": "クリックしてキー変更",

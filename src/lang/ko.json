@@ -628,7 +628,7 @@
     "macro.quick_key": "키",
     "macro.quick_delay": "대기",
     "macro.quick_scroll": "스크롤",
-    "macro.quick_add_hint": "클릭으로 추가, 우클릭으로 설정",
+    "macro.quick_add_hint": "클릭으로 추가, 드래그로 배치, 우클릭으로 설정",
     "macro.inline_edit_hint": "클릭하여 편집",
     "macro.inline_cycle_button": "클릭하여 버튼 전환",
     "macro.inline_edit_key": "클릭하여 키 변경",
