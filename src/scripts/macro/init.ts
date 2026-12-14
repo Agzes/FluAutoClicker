@@ -260,6 +260,130 @@ function initAddActionDrawer() {
         });
     });
 
+    const quickAddActionAt = async (
+        actionType: (typeof quickAddTypes)[number],
+        placement: { afterId?: number | null; beforeId?: number | null },
+    ) => {
+        if (quickAddBusy) {
+            return;
+        }
+        const payload = lastQuickConfig[actionType];
+        if (!payload) {
+            return;
+        }
+
+        quickAddBusy = true;
+        try {
+            const afterId = placement.afterId ?? null;
+            const beforeId = placement.beforeId ?? null;
+            const newIds = await invoke<number[]>("add_macro_actions", {
+                actionJsons: [JSON.stringify(payload)],
+                action_jsons: [JSON.stringify(payload)],
+                afterId,
+                after_id: afterId,
+                beforeId,
+                before_id: beforeId,
+            });
+            await loadActionsFromBackend({ animateNew: true });
+            const insertedId = newIds[0];
+            if (insertedId !== undefined) {
+                const listItem = document.querySelector<HTMLElement>(
+                    `.macro-action-item[data-action-id="${insertedId}"]`,
+                );
+                listItem?.scrollIntoView({
+                    block: "nearest",
+                    behavior: "smooth",
+                });
+            }
+        } catch (error) {
+            console.error("Failed to quick-add macro action", error);
+            notify(
+                t(
+                    "macro.action_save_error",
+                    "Could not save this macro action. Check the values and try again.",
+                ),
+                "error",
+                2600,
+            );
+        } finally {
+            quickAddBusy = false;
+        }
+    };
+
+    type QuickDropPlacement = {
+        afterId: number | null;
+        beforeId: number | null;
+        lineTop: number;
+        lineLeft: number;
+        lineWidth: number;
+    };
+
+    const resolveQuickDropPlacement = (
+        clientX: number,
+        clientY: number,
+    ): QuickDropPlacement | null => {
+        const listContainer = document.getElementById("macro-list-container");
+        if (!listContainer) {
+            return null;
+        }
+
+        const listRect = listContainer.getBoundingClientRect();
+        const isInside =
+            clientX >= listRect.left - 8 &&
+            clientX <= listRect.right + 8 &&
+            clientY >= listRect.top - 8 &&
+            clientY <= listRect.bottom + 8;
+        if (!isInside) {
+            return null;
+        }
+
+        const items = Array.from(
+            listContainer.querySelectorAll<HTMLElement>(".macro-action-item"),
+        );
+        const lineLeft = listRect.left + 8;
+        const lineWidth = Math.max(40, listRect.width - 16);
+
+        if (items.length === 0) {
+            return {
+                afterId: null,
+                beforeId: null,
+                lineTop: Math.min(
+                    listRect.bottom - 12,
+                    Math.max(listRect.top + 12, listRect.top + listRect.height / 2),
+                ),
+                lineLeft,
+                lineWidth,
+            };
+        }
+
+        for (const item of items) {
+            const rect = item.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            const rawId = Number(item.getAttribute("data-action-id"));
+            const actionId = Number.isFinite(rawId) ? rawId : null;
+            if (clientY <= midY) {
+                return {
+                    afterId: null,
+                    beforeId: actionId,
+                    lineTop: Math.max(listRect.top, Math.min(listRect.bottom, rect.top - 1)),
+                    lineLeft,
+                    lineWidth,
+                };
+            }
+        }
+
+        const lastItem = items[items.length - 1];
+        const lastRect = lastItem.getBoundingClientRect();
+        const lastId = Number(lastItem.getAttribute("data-action-id"));
+        return {
+            afterId: Number.isFinite(lastId) ? lastId : null,
+            beforeId: null,
+            lineTop: Math.max(listRect.top, Math.min(listRect.bottom, lastRect.bottom + 1)),
+            lineLeft,
+            lineWidth,
+        };
+    };
+
     document
         .querySelectorAll<HTMLElement>(".macro-quick-add-btn[data-action]")
         .forEach((button) => {
@@ -270,59 +394,170 @@ function initAddActionDrawer() {
             ) {
                 return;
             }
+            const typedAction = actionType as (typeof quickAddTypes)[number];
+            let suppressNextClick = false;
+
+            button.addEventListener("pointerdown", (startEvent: PointerEvent) => {
+                if (startEvent.button !== 0 || quickAddBusy) {
+                    return;
+                }
+
+                const pointerId = startEvent.pointerId;
+                const startX = startEvent.clientX;
+                const startY = startEvent.clientY;
+                let hasDragged = false;
+                let ghostEl: HTMLElement | null = null;
+                let dropLineEl: HTMLElement | null = null;
+                const listContainer = document.getElementById("macro-list-container");
+
+                const updateDragVisuals = (clientX: number, clientY: number) => {
+                    if (ghostEl) {
+                        ghostEl.style.left = `${clientX}px`;
+                        ghostEl.style.top = `${clientY}px`;
+                    }
+
+                    if (listContainer) {
+                        const rect = listContainer.getBoundingClientRect();
+                        if (clientX >= rect.left && clientX <= rect.right) {
+                            if (clientY >= rect.top && clientY <= rect.top + 28) {
+                                listContainer.scrollTop -= 6;
+                            } else if (clientY <= rect.bottom && clientY >= rect.bottom - 28) {
+                                listContainer.scrollTop += 6;
+                            }
+                        }
+                    }
+
+                    const placement = resolveQuickDropPlacement(clientX, clientY);
+                    if (placement && dropLineEl) {
+                        dropLineEl.style.display = "block";
+                        dropLineEl.style.top = `${placement.lineTop}px`;
+                        dropLineEl.style.left = `${placement.lineLeft}px`;
+                        dropLineEl.style.width = `${placement.lineWidth}px`;
+                    } else if (dropLineEl) {
+                        dropLineEl.style.display = "none";
+                    }
+                };
+
+                const cleanup = () => {
+                    window.removeEventListener("pointermove", onMove);
+                    window.removeEventListener("pointerup", onUp);
+                    window.removeEventListener("pointercancel", onCancel);
+                    window.removeEventListener("keydown", onKeyDown);
+                    button.classList.remove("is-dragging");
+                    listContainer?.classList.remove("dragging");
+                    ghostEl?.remove();
+                    dropLineEl?.remove();
+                    ghostEl = null;
+                    dropLineEl = null;
+                };
+
+                const onKeyDown = (event: KeyboardEvent) => {
+                    if (event.key === "Escape") {
+                        cleanup();
+                        if (hasDragged) {
+                            suppressNextClick = true;
+                        }
+                    }
+                };
+
+                const onMove = (moveEvent: PointerEvent) => {
+                    if (moveEvent.pointerId !== pointerId) {
+                        return;
+                    }
+                    if (!hasDragged) {
+                        const dist = Math.hypot(
+                            moveEvent.clientX - startX,
+                            moveEvent.clientY - startY,
+                        );
+                        if (dist < 5) {
+                            return;
+                        }
+                        hasDragged = true;
+                        button.classList.add("is-dragging");
+                        listContainer?.classList.add("dragging");
+
+                        const btnRect = button.getBoundingClientRect();
+                        ghostEl = button.cloneNode(true) as HTMLElement;
+                        ghostEl.classList.remove("is-dragging");
+                        ghostEl.classList.add("macro-quick-drag-ghost");
+                        ghostEl.removeAttribute("data-action");
+                        ghostEl.removeAttribute("title");
+                        ghostEl.setAttribute("aria-hidden", "true");
+                        ghostEl.style.width = `${btnRect.width}px`;
+                        ghostEl.style.height = `${btnRect.height}px`;
+                        document.body.appendChild(ghostEl);
+
+                        dropLineEl = document.createElement("div");
+                        dropLineEl.className = "macro-quick-drop-line";
+                        dropLineEl.style.display = "none";
+                        document.body.appendChild(dropLineEl);
+                    }
+
+                    moveEvent.preventDefault();
+                    updateDragVisuals(moveEvent.clientX, moveEvent.clientY);
+                };
+
+                const onUp = (upEvent: PointerEvent) => {
+                    if (upEvent.pointerId !== pointerId) {
+                        return;
+                    }
+                    const didDrag = hasDragged;
+                    const finalPlacement = didDrag
+                        ? resolveQuickDropPlacement(upEvent.clientX, upEvent.clientY)
+                        : null;
+                    cleanup();
+
+                    if (didDrag) {
+                        suppressNextClick = true;
+                        window.setTimeout(() => {
+                            suppressNextClick = false;
+                        }, 120);
+                        if (finalPlacement) {
+                            void quickAddActionAt(typedAction, {
+                                afterId: finalPlacement.afterId,
+                                beforeId: finalPlacement.beforeId,
+                            });
+                        }
+                    }
+                };
+
+                const onCancel = (cancelEvent: PointerEvent) => {
+                    if (cancelEvent.pointerId !== pointerId) {
+                        return;
+                    }
+                    const didDrag = hasDragged;
+                    cleanup();
+                    if (didDrag) {
+                        suppressNextClick = true;
+                        window.setTimeout(() => {
+                            suppressNextClick = false;
+                        }, 120);
+                    }
+                };
+
+                window.addEventListener("pointermove", onMove, { passive: false });
+                window.addEventListener("pointerup", onUp);
+                window.addEventListener("pointercancel", onCancel);
+                window.addEventListener("keydown", onKeyDown);
+            });
 
             button.addEventListener("click", async () => {
-                if (quickAddBusy) {
+                if (suppressNextClick) {
+                    suppressNextClick = false;
                     return;
                 }
-                const payload = lastQuickConfig[actionType];
-                if (!payload) {
-                    return;
-                }
-
-                quickAddBusy = true;
-                try {
-                    const selected = getSelectedMacroActionIds();
-                    const afterId =
-                        selected.length > 0
-                            ? selected[selected.length - 1]
-                            : null;
-                    const newIds = await invoke<number[]>("add_macro_actions", {
-                        actionJsons: [JSON.stringify(payload)],
-                        action_jsons: [JSON.stringify(payload)],
-                        afterId,
-                        after_id: afterId,
-                    });
-                    await loadActionsFromBackend({ animateNew: true });
-                    const insertedId = newIds[0];
-                    if (insertedId !== undefined) {
-                        const listItem = document.querySelector<HTMLElement>(
-                            `.macro-action-item[data-action-id="${insertedId}"]`,
-                        );
-                        listItem?.scrollIntoView({
-                            block: "nearest",
-                            behavior: "smooth",
-                        });
-                    }
-                } catch (error) {
-                    console.error("Failed to quick-add macro action", error);
-                    notify(
-                        t(
-                            "macro.action_save_error",
-                            "Could not save this macro action. Check the values and try again.",
-                        ),
-                        "error",
-                        2600,
-                    );
-                } finally {
-                    quickAddBusy = false;
-                }
+                const selected = getSelectedMacroActionIds();
+                const afterId =
+                    selected.length > 0
+                        ? selected[selected.length - 1]
+                        : null;
+                await quickAddActionAt(typedAction, { afterId });
             });
 
             button.addEventListener("contextmenu", (event) => {
                 event.preventDefault();
-                openConfigDrawerFor(actionType as MacroActionType, {
-                    rawConfig: lastQuickConfig[actionType],
+                openConfigDrawerFor(typedAction, {
+                    rawConfig: lastQuickConfig[typedAction],
                     showBack: false,
                 });
             });

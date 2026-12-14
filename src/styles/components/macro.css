@@ -891,6 +891,33 @@
     font-size: 11px;
     font-weight: 600;
     justify-content: center;
+    touch-action: none;
+    user-select: none;
+}
+
+.macro-quick-add-btn.is-dragging {
+    opacity: 0.45;
+}
+
+.macro-quick-drag-ghost {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 9999;
+    margin: 0;
+    flex: none;
+    opacity: 0.78;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+}
+
+.macro-quick-drop-line {
+    position: fixed;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--accent);
+    pointer-events: none;
+    z-index: 9998;
 }
 
 .macro-quick-add-btn .icon {
