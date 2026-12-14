@@ -201,6 +201,7 @@ pub async fn add_macro_actions(
     state: State<'_, Arc<AppState>>,
     action_jsons: Vec<String>,
     after_id: Option<u64>,
+    before_id: Option<u64>,
 ) -> Result<Vec<u64>, String> {
     if action_jsons.is_empty() {
         return Ok(Vec::new());
@@ -222,10 +223,17 @@ pub async fn add_macro_actions(
         ));
     }
 
-    let insert_at = after_id
-        .and_then(|id| actions.iter().position(|action| action.id == id))
-        .map(|index| index + 1)
-        .unwrap_or(actions.len());
+    let insert_at = if let Some(id) = before_id {
+        actions
+            .iter()
+            .position(|action| action.id == id)
+            .unwrap_or(0)
+    } else {
+        after_id
+            .and_then(|id| actions.iter().position(|action| action.id == id))
+            .map(|index| index + 1)
+            .unwrap_or(actions.len())
+    };
 
     let mut new_ids = Vec::with_capacity(configs.len());
     let new_actions: Vec<MacroAction> = configs
