@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { findHotkeyConflicts } from "./hotkey-conflicts";
 import { notify } from "./notifications";
 import { getPlatformCapabilities } from "./platform-capabilities";
 import { t } from "./i18n";
@@ -185,6 +186,11 @@ export async function initHotkeysEditor() {
     let hotkeysSuspendedForCapture = false;
 
     const render = () => {
+        const conflicts =
+            hotkeysAvailable && !isPortalBackend
+                ? findHotkeyConflicts(hotkeys)
+                : ({} as Partial<Record<HotkeyAction, HotkeyAction[]>>);
+
         ACTIONS.forEach((action) => {
             const row = rowByAction.get(action);
             const badge = row?.querySelector<HTMLElement>(
@@ -193,6 +199,18 @@ export async function initHotkeysEditor() {
             if (!row || !badge) return;
 
             const raw = getHotkeyValue(hotkeys, action);
+            const actionConflicts = conflicts[action] ?? [];
+            const hasConflict = actionConflicts.length > 0;
+            const conflictNames = actionConflicts
+                .map(
+                    (other) =>
+                        rowByAction
+                            .get(other)
+                            ?.querySelector<HTMLElement>(".hotkey-title")
+                            ?.textContent?.trim() || other,
+                )
+                .join(", ");
+
             badge.dataset.rawHotkey = raw;
             badge.textContent = !hotkeysAvailable
                 ? t("unavailable", "Unavailable")
@@ -206,15 +224,27 @@ export async function initHotkeysEditor() {
                   )
                 : isPortalBackend
                   ? t("hotkeys.portal_configure", "Configure System Shortcuts")
-                  : t("click_to_change", "Click to change");
+                  : hasConflict
+                    ? t(
+                          "hotkeys.conflict_hint",
+                          "Conflicts with: {actions}",
+                          { actions: conflictNames },
+                      )
+                    : t("click_to_change", "Click to change");
             row.classList.toggle("disabled", !hotkeysAvailable);
             row.classList.toggle(
                 "portal-managed",
                 hotkeysAvailable && isPortalBackend,
             );
+            row.classList.toggle("conflict", hasConflict);
+            badge.classList.toggle("conflict", hasConflict);
             row.setAttribute(
                 "aria-disabled",
                 hotkeysAvailable ? "false" : "true",
+            );
+            row.setAttribute(
+                "aria-invalid",
+                hasConflict ? "true" : "false",
             );
         });
 
@@ -307,9 +337,6 @@ export async function initHotkeysEditor() {
                 shortcut,
             });
             hotkeys = updated;
-            document
-                .getElementById("hotkeys-portal-configure-btn")
-                ?.addEventListener("click", () => void openPortalConfigure());
 
             render();
             await clearCaptureState(false);
