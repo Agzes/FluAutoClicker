@@ -634,5 +634,6 @@
     "macro.inline_edit_key": "点击重新绑定按键",
     "macro.press_key_inline": "请按键...",
     "macro.inline_toggle_dir": "点击切换方向",
-    "macro.inline_cycle_mode": "点击切换模式"
+    "macro.inline_cycle_mode": "点击切换模式",
+    "hotkeys.conflict_hint": "与以下项冲突：{actions}"
 }

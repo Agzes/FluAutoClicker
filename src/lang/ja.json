@@ -634,5 +634,6 @@
     "macro.inline_edit_key": "クリックしてキー変更",
     "macro.press_key_inline": "キーを入力...",
     "macro.inline_toggle_dir": "クリックして方向を反転",
-    "macro.inline_cycle_mode": "クリックしてモード切替"
+    "macro.inline_cycle_mode": "クリックしてモード切替",
+    "hotkeys.conflict_hint": "競合: {actions}"
 }

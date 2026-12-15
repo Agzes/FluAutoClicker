@@ -634,5 +634,6 @@
     "macro.inline_edit_key": "Clic para cambiar tecla",
     "macro.press_key_inline": "Pulsa una tecla...",
     "macro.inline_toggle_dir": "Clic para invertir dirección",
-    "macro.inline_cycle_mode": "Clic para cambiar modo"
+    "macro.inline_cycle_mode": "Clic para cambiar modo",
+    "hotkeys.conflict_hint": "Conflicto con: {actions}"
 }

@@ -634,5 +634,6 @@
     "macro.inline_edit_key": "Click to rebind key",
     "macro.press_key_inline": "Press key...",
     "macro.inline_toggle_dir": "Click to flip direction",
-    "macro.inline_cycle_mode": "Click to switch mode"
+    "macro.inline_cycle_mode": "Click to switch mode",
+    "hotkeys.conflict_hint": "Conflicts with: {actions}"
 }

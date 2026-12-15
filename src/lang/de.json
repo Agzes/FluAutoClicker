@@ -634,5 +634,6 @@
     "macro.inline_edit_key": "Klicken zum Neubelegen",
     "macro.press_key_inline": "Taste drücken...",
     "macro.inline_toggle_dir": "Klicken zum Umkehren der Richtung",
-    "macro.inline_cycle_mode": "Klicken zum Wechseln des Modus"
+    "macro.inline_cycle_mode": "Klicken zum Wechseln des Modus",
+    "hotkeys.conflict_hint": "Konflikt mit: {actions}"
 }

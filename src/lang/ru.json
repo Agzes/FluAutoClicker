@@ -634,5 +634,6 @@
     "macro.inline_edit_key": "Нажмите для смены клавиши",
     "macro.press_key_inline": "Нажмите клавишу...",
     "macro.inline_toggle_dir": "Нажмите для смены направления",
-    "macro.inline_cycle_mode": "Нажмите для смены режима"
+    "macro.inline_cycle_mode": "Нажмите для смены режима",
+    "hotkeys.conflict_hint": "Конфликт с: {actions}"
 }
