@@ -208,7 +208,7 @@
     bottom: 6px;
     right: 6px;
     width: 6px;
-    background: #101010;
+    background: var(--control-bg);
     border-radius: var(--radius-sm);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
     opacity: 0;
@@ -340,6 +340,14 @@
     background: rgb(19, 19, 19);
 }
 
+body.window-acrylic .macro-action-item:nth-child(odd) {
+    background: rgb(255 255 255 / 4%);
+}
+
+body.window-acrylic .macro-action-item:nth-child(even) {
+    background: rgb(255 255 255 / 8%);
+}
+
 .macro-action-item.removing {
     animation: actionSlideOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     pointer-events: none;
@@ -442,6 +450,14 @@
 
 .action-drag-handle:active {
     cursor: grabbing;
+}
+
+body.window-acrylic .action-drag-handle {
+    color: rgb(255 255 255 / 45%);
+}
+
+body.window-acrylic .action-drag-handle:hover {
+    color: var(--text);
 }
 
 .action-info {

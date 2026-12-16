@@ -19,18 +19,8 @@
     flex-direction: column;
     align-items: center;
     position: relative;
-}
-
-.time-input-box::after {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 30px;
-    background: color-mix(in srgb, var(--control-bg) 85%, #000);
-    border-radius: 0 0 var(--radius) var(--radius);
-    z-index: 0;
+    border-radius: var(--radius);
+    overflow: hidden;
 }
 
 .time-input-wrap {
@@ -41,7 +31,7 @@
     width: 100%;
     min-height: 0;
     background: var(--control-bg);
-    border-radius: var(--radius);
+    border-radius: var(--radius) var(--radius) 0 0;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
     position: relative;
     z-index: 1;
@@ -80,15 +70,19 @@
     color: var(--text-label);
     text-align: center;
     line-height: 1;
-    padding: 12px 0 4px;
+    padding: 4px 0;
     width: 100%;
+    background: color-mix(in srgb, var(--control-bg) 82%, #000);
     border-radius: 0 0 var(--radius) var(--radius);
     letter-spacing: 0.3px;
     text-transform: lowercase;
     flex-shrink: 0;
-    margin-top: calc(-1 * var(--radius));
     position: relative;
     z-index: 1;
+}
+
+body.window-acrylic .time-label {
+    background: rgb(0 0 0 / 12%);
 }
 
 .slider-row {

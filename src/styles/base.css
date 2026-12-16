@@ -155,27 +155,26 @@ body.font-no-italic * {
 }
 
 body.window-acrylic {
-    --acrylic-opacity: 78%;
-    --bg: rgb(15 15 15 / var(--acrylic-opacity));
-    --surface: rgb(13 13 13 / var(--acrylic-opacity));
-    --control-bg: rgb(20 20 20 / var(--acrylic-opacity));
-    --control-dark: rgb(23 23 23 / var(--acrylic-opacity));
-    --bg-color: rgb(15 15 15 / var(--acrylic-opacity));
+    --acrylic-opacity: 32%;
+    --bg: rgb(10 10 10 / 28%);
+    --surface: rgb(10 10 10 / 28%);
+    --control-bg: rgb(255 255 255 / 7%);
+    --control-dark: rgb(255 255 255 / 13%);
+    --bg-color: rgb(10 10 10 / 28%);
     background: transparent;
 }
 
 body.window-acrylic #drawer-shell,
 body.window-acrylic .drawer-modal-shell,
-body.window-acrylic .drawer-modal-content-wrap {
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-}
-
-body.window-acrylic .drawer-header,
-body.window-acrylic .drawer-body,
-body.window-acrylic .drawer-modal-header,
-body.window-acrylic .drawer-modal-body {
-    background: rgb(13 13 13 / 52%);
+body.window-acrylic .drawer-modal-content-wrap,
+body.window-acrylic .modal-content {
+    --bg: rgba(15, 15, 15, 1);
+    --surface: rgba(13, 13, 13, 1);
+    --control-bg: rgba(20, 20, 20, 1);
+    --control-dark: rgba(23, 23, 23, 1);
+    --bg-color: var(--bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
 }
 
 ::-webkit-scrollbar {

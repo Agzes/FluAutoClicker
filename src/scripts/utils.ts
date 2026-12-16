@@ -104,7 +104,7 @@ export function updateSliderFill(slider: HTMLInputElement) {
         : ratio * 100;
     const fillStop = slider.clientWidth > thumbWidth ? `${fillPx}px` : `${fillPx}%`;
 
-    slider.style.background = `linear-gradient(to right, var(--accent-dim) ${fillStop}, rgba(11, 11, 11, 1) ${fillStop})`;
+    slider.style.background = `linear-gradient(to right, var(--accent-dim) ${fillStop}, var(--control-bg) ${fillStop})`;
 }
 
 function getCssHighlightColor() {

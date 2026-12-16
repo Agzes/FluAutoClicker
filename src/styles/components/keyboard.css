@@ -83,7 +83,7 @@
 }
 
 .kb-key:hover {
-  background: rgba(30, 30, 30, 1);
+  background: var(--control-dark);
 }
 
 .kb-key.active {
