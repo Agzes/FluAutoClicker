@@ -8,7 +8,17 @@ import { t, initI18n } from "./i18n";
 
 type TabMode = "cps" | "mouse" | "keyboard" | "macro";
 
+function applySurfaceThemeFromStorage() {
+    const surfaceTheme = localStorage.getItem("flu-surface-theme") || "dark";
+    if (surfaceTheme === "amoled" || surfaceTheme === "light") {
+        document.documentElement.setAttribute("data-theme", surfaceTheme);
+    } else {
+        document.documentElement.removeAttribute("data-theme");
+    }
+}
+
 async function syncThemeFromStorage() {
+    applySurfaceThemeFromStorage();
     const mode = localStorage.getItem("flu-theme-mode") || "solid";
     let color = localStorage.getItem("flu-theme-color") || "#77B6DD";
     if (mode === "system") {
@@ -20,6 +30,17 @@ async function syncThemeFromStorage() {
     document.documentElement.style.setProperty("--accent-dim", dimColor);
     document.body.classList.toggle("font-no-italic", localStorage.getItem("flu-no-italic") === "true");
 }
+
+window.addEventListener("storage", (event) => {
+    if (
+        event.key === "flu-surface-theme" ||
+        event.key === "flu-theme-mode" ||
+        event.key === "flu-theme-color" ||
+        event.key === "flu-no-italic"
+    ) {
+        void syncThemeFromStorage();
+    }
+});
 
 function formatButton(button: number): string {
     switch (button) {
