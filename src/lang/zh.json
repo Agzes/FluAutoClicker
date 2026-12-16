@@ -635,5 +635,10 @@
     "macro.press_key_inline": "请按键...",
     "macro.inline_toggle_dir": "点击切换方向",
     "macro.inline_cycle_mode": "点击切换模式",
-    "hotkeys.conflict_hint": "与以下项冲突：{actions}"
+    "hotkeys.conflict_hint": "与以下项冲突：{actions}",
+    "settings.theme_mode.title": "主题",
+    "settings.theme_mode.desc": "界面配色方案",
+    "settings.theme_mode.dark": "深色",
+    "settings.theme_mode.amoled": "AMOLED*",
+    "settings.theme_mode.light": "浅色*"
 }

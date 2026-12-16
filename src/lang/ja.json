@@ -635,5 +635,10 @@
     "macro.press_key_inline": "キーを入力...",
     "macro.inline_toggle_dir": "クリックして方向を反転",
     "macro.inline_cycle_mode": "クリックしてモード切替",
-    "hotkeys.conflict_hint": "競合: {actions}"
+    "hotkeys.conflict_hint": "競合: {actions}",
+    "settings.theme_mode.title": "テーマ",
+    "settings.theme_mode.desc": "インターフェースの配色",
+    "settings.theme_mode.dark": "ダーク",
+    "settings.theme_mode.amoled": "AMOLED*",
+    "settings.theme_mode.light": "ライト*"
 }

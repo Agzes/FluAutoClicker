@@ -154,6 +154,278 @@ body.font-no-italic * {
     font-style: normal !important;
 }
 
+:root[data-theme="amoled"] {
+    --bg: #000000;
+    --surface: #000000;
+    --control-bg: #0a0a0a;
+    --control-dark: #141414;
+    --bg-color: var(--bg);
+}
+
+:root[data-theme="amoled"] body.window-acrylic {
+    --bg: rgb(0 0 0 / 68%);
+    --surface: rgb(0 0 0 / 68%);
+    --control-bg: rgb(255 255 255 / 5%);
+    --control-dark: rgb(255 255 255 / 10%);
+    --bg-color: var(--bg);
+}
+
+:root[data-theme="amoled"] .section-row,
+:root[data-theme="amoled"] header,
+:root[data-theme="amoled"] .footer-main,
+:root[data-theme="amoled"] .macro-list-container {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%);
+}
+
+:root[data-theme="amoled"] .settings-list-item,
+:root[data-theme="amoled"] .help-duo-item,
+:root[data-theme="amoled"] .hotkey-list-item {
+    border-color: rgb(255 255 255 / 6%);
+}
+
+:root[data-theme="light"] {
+    --bg: #f0f0f0;
+    --surface: #f7f7f7;
+    --control-bg: #ebebeb;
+    --control-dark: #e2e2e2;
+    --text: #111111;
+    --text-color: var(--text);
+    --text-muted: #4a4a4a;
+    --text-label: #4a4a4a;
+    --text-dim: #4a4a4a;
+    --text-dark: #666666;
+    --icon-muted: #5e5e5e;
+    --bg-color: var(--bg);
+    --action-active-bg: var(--text-color);
+    --action-active-text: var(--surface);
+}
+
+:root[data-theme="light"] body.window-acrylic {
+    --bg: rgb(240 240 240 / 60%);
+    --surface: rgb(247 247 247 / 60%);
+    --control-bg: rgb(0 0 0 / 6%);
+    --control-dark: rgb(0 0 0 / 11%);
+    --bg-color: var(--bg);
+}
+
+:root[data-theme="light"] body.window-acrylic #drawer-shell,
+:root[data-theme="light"] body.window-acrylic .drawer-modal-shell,
+:root[data-theme="light"] body.window-acrylic .drawer-modal-content-wrap,
+:root[data-theme="light"] body.window-acrylic .modal-content {
+    --bg: #f0f0f0;
+    --surface: #f7f7f7;
+    --control-bg: #ebebeb;
+    --control-dark: #e2e2e2;
+    --bg-color: var(--bg);
+}
+
+:root[data-theme="light"] .drawer-overlay,
+:root[data-theme="light"] .modal-overlay {
+    background: rgb(0 0 0 / 28%);
+}
+
+:root[data-theme="light"] .drawer-handle {
+    background: rgb(0 0 0 / 18%);
+}
+
+:root[data-theme="light"] .drawer-header,
+:root[data-theme="light"] .drawer-modal-header {
+    border-top-color: transparent;
+}
+
+:root[data-theme="light"] .control-btn {
+    color: #333333;
+}
+
+:root[data-theme="light"] .control-btn:hover {
+    background: var(--control-dark);
+    color: #111111;
+}
+
+:root[data-theme="light"] .app-name span:first-child {
+    color: color-mix(in srgb, var(--accent) 82%, #111111) !important;
+}
+
+:root[data-theme="light"] .app-name span:last-child {
+    color: color-mix(in srgb, var(--accent) 56%, #111111) !important;
+}
+
+.settings-list-item.theme-mode-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.theme-mode-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.theme-mode-beta-corner {
+    margin-left: auto;
+    align-self: flex-start;
+    flex-shrink: 0;
+}
+
+.multi-button-row.theme-mode-toggle {
+    width: 100%;
+    margin: 0;
+}
+
+:root[data-theme="light"] .settings-group-title {
+    color: #555555;
+    border-bottom: 1px solid rgb(0 0 0 / 8%);
+    padding-bottom: 4px;
+}
+
+:root[data-theme="light"] .kb-divider {
+    border-left-color: rgb(0 0 0 / 12%);
+}
+
+:root[data-theme="light"] .macro-list-row,
+:root[data-theme="light"] .macro-action-item + .macro-action-item,
+:root[data-theme="light"] .startup-info-row {
+    border-top-color: rgb(0 0 0 / 8%);
+}
+
+:root[data-theme="light"] .settings-list-item,
+:root[data-theme="light"] .help-duo-item,
+:root[data-theme="light"] .hotkey-list-item {
+    background: rgb(0 0 0 / 3%);
+    border-color: transparent;
+}
+
+:root[data-theme="light"] .profiles-list .profile-list-item {
+    background: rgb(0 0 0 / 2%);
+    border-color: transparent;
+}
+
+:root[data-theme="light"] .profiles-list .profile-list-item:hover {
+    background: rgb(0 0 0 / 4%);
+}
+
+:root[data-theme="light"] .profiles-list .profile-list-item.active {
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+    border-top-color: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+:root[data-theme="light"] .profiles-list .profile-list-item.active .profile-list-icon,
+:root[data-theme="light"] .profiles-list .profile-list-item.active .profile-list-name,
+:root[data-theme="light"] .profiles-list .profile-list-item.active .feature-btn.profile-act-btn {
+    background: var(--control-bg);
+    box-shadow: none;
+}
+
+:root[data-theme="light"] .profiles-list .profile-list-item.active .profile-list-icon {
+    color: color-mix(in srgb, var(--accent) 72%, #111111);
+}
+
+:root[data-theme="light"] .profiles-list .profile-list-item.active .profile-list-name {
+    color: var(--text-muted);
+}
+
+:root[data-theme="light"] .profile-list-icon {
+    background: rgb(0 0 0 / 4%);
+}
+
+:root[data-theme="light"] .settings-list-item .multi-button-row {
+    background: var(--surface);
+}
+
+:root[data-theme="light"] .settings-item-icon,
+:root[data-theme="light"] .hotkey-badge {
+    background: rgb(0 0 0 / 5%);
+    border-top-color: transparent;
+}
+
+:root[data-theme="light"] .footer-btn {
+    background: var(--control-bg);
+    border-top-color: transparent;
+}
+
+:root[data-theme="light"] .footer-btn:hover {
+    background: var(--control-dark);
+}
+
+:root[data-theme="light"] .interval-slider {
+    background: var(--control-bg);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 10%);
+}
+
+:root[data-theme="light"] .slider-toggle {
+    background-color: #d6d6d6;
+}
+
+:root[data-theme="light"] .modal-content {
+    box-shadow: 0 10px 30px rgb(0 0 0 / 14%);
+    border-color: rgb(0 0 0 / 8%);
+}
+
+:root[data-theme="light"] .macro-scrollbar {
+    background: var(--control-bg);
+}
+
+:root[data-theme="light"] .macro-scrollbar-thumb {
+    background: rgb(0 0 0 / 20%);
+}
+
+:root[data-theme="light"] .macro-scrollbar-thumb:hover,
+:root[data-theme="light"] .macro-scrollbar-thumb.dragging {
+    background: rgb(0 0 0 / 32%);
+}
+
+:root[data-theme="light"] .time-input-wrap,
+:root[data-theme="light"] .mode-tabs,
+:root[data-theme="light"] .title-group {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 65%);
+}
+
+:root[data-theme="light"] .cpu-hud-title,
+:root[data-theme="light"] .visual-slider-label {
+    color: var(--text);
+}
+
+:root[data-theme="light"] .cpu-core,
+:root[data-theme="light"] .key-badge {
+    background: var(--control-dark);
+    box-shadow: none;
+}
+
+:root[data-theme="light"] .mode-card,
+:root[data-theme="light"] .visual-slider-card {
+    border-color: transparent;
+}
+
+:root[data-theme="light"] .warning-box {
+    color: #9a6700;
+    background: rgb(245 158 11 / 10%);
+    border-color: rgb(245 158 11 / 25%);
+}
+
+:root[data-theme="light"] .announcement-banner .announcement-banner-action,
+:root[data-theme="light"] .announcement-banner .announcement-banner-dismiss {
+    background: rgb(0 0 0 / 5%);
+    box-shadow: none;
+}
+
+:root[data-theme="light"] .announcement-banner .announcement-banner-action:hover,
+:root[data-theme="light"] .announcement-banner-dismiss:hover {
+    background: rgb(0 0 0 / 10%);
+}
+
+:root[data-theme="light"] .macro-list-container {
+    background: var(--surface);
+}
+
+:root[data-theme="light"] .macro-quick-add-btn {
+    background: var(--control-bg);
+}
+
+:root[data-theme="light"] .macro-quick-add-btn:hover {
+    background: var(--control-dark);
+}
+
 body.window-acrylic {
     --acrylic-opacity: 32%;
     --bg: rgb(10 10 10 / 28%);

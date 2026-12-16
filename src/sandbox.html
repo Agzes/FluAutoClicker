@@ -160,6 +160,23 @@
         color: var(--accent);
       }
 
+      :root[data-theme="light"] .sb-pad {
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      }
+
+      :root[data-theme="light"] .sb-pad.clicking {
+        box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.14);
+      }
+
+      :root[data-theme="light"] .sb-stat-card {
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      }
+
+      :root[data-theme="light"] .cps-count-display,
+      :root[data-theme="light"] .sb-stat-val.accent {
+        color: color-mix(in srgb, var(--accent) 72%, #111111);
+      }
+
       .sb-pad-hero {
         font-size: 28px;
         font-weight: 900;

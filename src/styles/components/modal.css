@@ -1228,7 +1228,7 @@
 
 .drawer-modal-header {
     height: 32px;
-    background: #0d0d0d;
+    background: var(--surface);
     display: grid;
     grid-template-columns: 28px 1fr 28px;
     align-items: center;
@@ -1291,7 +1291,7 @@
 }
 
 .drawer-modal-body {
-    background: #0d0d0d;
+    background: var(--surface);
     overflow: hidden;
     display: flex;
     flex-direction: column;

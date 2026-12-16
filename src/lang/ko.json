@@ -635,5 +635,10 @@
     "macro.press_key_inline": "키 입력...",
     "macro.inline_toggle_dir": "클릭하여 방향 전환",
     "macro.inline_cycle_mode": "클릭하여 모드 전환",
-    "hotkeys.conflict_hint": "충돌: {actions}"
+    "hotkeys.conflict_hint": "충돌: {actions}",
+    "settings.theme_mode.title": "테마",
+    "settings.theme_mode.desc": "인터페이스 색상 테마",
+    "settings.theme_mode.dark": "다크",
+    "settings.theme_mode.amoled": "AMOLED*",
+    "settings.theme_mode.light": "라이트*"
 }

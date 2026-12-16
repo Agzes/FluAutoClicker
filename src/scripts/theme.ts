@@ -1,4 +1,4 @@
-import { getSystemAccentColor, updateSliderFill } from "./utils";
+import { getSystemAccentColor, updateIndicator, updateSliderFill } from "./utils";
 import {
     applyWindowEffects,
     isAcrylicPreferred,
@@ -386,7 +386,58 @@ export function initTheme() {
         });
     }
 
+    const surfaceToggle = document.getElementById("theme-surface-toggle");
+    const SURFACE_THEME_STORAGE_KEY = "flu-surface-theme";
+    const VALID_SURFACE_THEMES = new Set(["dark", "amoled", "light"]);
+
+    const applySurfaceTheme = (rawTheme: string, emitChange = false) => {
+        const nextTheme = VALID_SURFACE_THEMES.has(rawTheme) ? rawTheme : "dark";
+        localStorage.setItem(SURFACE_THEME_STORAGE_KEY, nextTheme);
+        if (nextTheme === "dark") {
+            document.documentElement.removeAttribute("data-theme");
+        } else {
+            document.documentElement.setAttribute("data-theme", nextTheme);
+        }
+
+        if (surfaceToggle) {
+            let activeBtn: HTMLElement | null = null;
+            surfaceToggle
+                .querySelectorAll<HTMLElement>(".multi-btn")
+                .forEach((btn) => {
+                    const isActive = btn.dataset.value === nextTheme;
+                    btn.classList.toggle("active", isActive);
+                    if (isActive) activeBtn = btn;
+                });
+            if (activeBtn) {
+                updateIndicator(surfaceToggle, activeBtn);
+            }
+        }
+
+        document
+            .querySelectorAll(".interval-slider")
+            .forEach((s) => updateSliderFill(s as HTMLInputElement));
+
+        if (emitChange) {
+            emitSettingsChanged();
+        }
+    };
+
+    const storedSurfaceTheme =
+        localStorage.getItem(SURFACE_THEME_STORAGE_KEY) || "dark";
+    applySurfaceTheme(storedSurfaceTheme, false);
+
+    surfaceToggle?.querySelectorAll<HTMLElement>(".multi-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const value = btn.dataset.value || "dark";
+            applySurfaceTheme(value, true);
+        });
+    });
+
     window.addEventListener("flu:settings-applied", () => {
+        applySurfaceTheme(
+            localStorage.getItem(SURFACE_THEME_STORAGE_KEY) || "dark",
+            false,
+        );
         const nextColor = localStorage.getItem("flu-theme-color") || "#77B6DD";
         const nextMode = localStorage.getItem("flu-theme-mode") || "solid";
         const nextName = localStorage.getItem("flu-theme-name") || "Flu";

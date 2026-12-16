@@ -635,5 +635,10 @@
     "macro.press_key_inline": "Pressione uma tecla...",
     "macro.inline_toggle_dir": "Clique para inverter direção",
     "macro.inline_cycle_mode": "Clique para alternar modo",
-    "hotkeys.conflict_hint": "Conflito com: {actions}"
+    "hotkeys.conflict_hint": "Conflito com: {actions}",
+    "settings.theme_mode.title": "Tema",
+    "settings.theme_mode.desc": "Esquema de cores da interface",
+    "settings.theme_mode.dark": "Escuro",
+    "settings.theme_mode.amoled": "AMOLED*",
+    "settings.theme_mode.light": "Claro*"
 }

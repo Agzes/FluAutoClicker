@@ -348,6 +348,62 @@ body.window-acrylic .macro-action-item:nth-child(even) {
     background: rgb(255 255 255 / 8%);
 }
 
+:root[data-theme="amoled"] .macro-action-item:nth-child(odd) {
+    background: #060606;
+}
+
+:root[data-theme="amoled"] .macro-action-item:nth-child(even) {
+    background: #0c0c0c;
+}
+
+:root[data-theme="light"] .macro-action-item:nth-child(odd) {
+    background: #efefef;
+}
+
+:root[data-theme="light"] .macro-action-item:nth-child(even) {
+    background: #e9e9e9;
+}
+
+:root[data-theme="light"] body.window-acrylic .macro-action-item:nth-child(odd) {
+    background: rgb(0 0 0 / 4%);
+}
+
+:root[data-theme="light"] body.window-acrylic .macro-action-item:nth-child(even) {
+    background: rgb(0 0 0 / 8%);
+}
+
+:root[data-theme="light"] body.window-acrylic .action-drag-handle {
+    color: rgb(0 0 0 / 45%);
+}
+
+:root[data-theme="light"] body.window-acrylic .action-drag-handle:hover {
+    color: var(--text);
+}
+
+:root[data-theme="light"] .action-icon,
+:root[data-theme="light"] .action-edit,
+:root[data-theme="light"] .action-duplicate,
+:root[data-theme="light"] .action-remove {
+    background: rgb(0 0 0 / 5%);
+    color: var(--text-muted);
+    box-shadow: none;
+}
+
+:root[data-theme="light"] .action-edit:hover,
+:root[data-theme="light"] .action-duplicate:hover,
+:root[data-theme="light"] .action-remove:hover {
+    background: rgb(0 0 0 / 10%);
+    color: var(--text);
+}
+
+:root[data-theme="light"] .action-icon {
+    color: color-mix(in srgb, var(--accent) 72%, #111111);
+}
+
+:root[data-theme="light"] .macro-inline-pill {
+    color: color-mix(in srgb, var(--accent) 62%, #111111);
+}
+
 .macro-action-item.removing {
     animation: actionSlideOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     pointer-events: none;

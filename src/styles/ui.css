@@ -85,6 +85,14 @@ body.window-acrylic .time-label {
     background: rgb(0 0 0 / 12%);
 }
 
+:root[data-theme="light"] .time-label {
+    background: #e2e2e2;
+}
+
+:root[data-theme="light"] body.window-acrylic .time-label {
+    background: rgb(0 0 0 / 8%);
+}
+
 .slider-row {
     padding: 0;
     margin-bottom: -4px;

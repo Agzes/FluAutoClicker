@@ -635,5 +635,10 @@
     "macro.press_key_inline": "Taste drücken...",
     "macro.inline_toggle_dir": "Klicken zum Umkehren der Richtung",
     "macro.inline_cycle_mode": "Klicken zum Wechseln des Modus",
-    "hotkeys.conflict_hint": "Konflikt mit: {actions}"
+    "hotkeys.conflict_hint": "Konflikt mit: {actions}",
+    "settings.theme_mode.title": "Design",
+    "settings.theme_mode.desc": "Farbschema der Oberfläche",
+    "settings.theme_mode.dark": "Dunkel",
+    "settings.theme_mode.amoled": "AMOLED*",
+    "settings.theme_mode.light": "Hell*"
 }

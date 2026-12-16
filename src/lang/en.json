@@ -635,5 +635,10 @@
     "macro.press_key_inline": "Press key...",
     "macro.inline_toggle_dir": "Click to flip direction",
     "macro.inline_cycle_mode": "Click to switch mode",
-    "hotkeys.conflict_hint": "Conflicts with: {actions}"
+    "hotkeys.conflict_hint": "Conflicts with: {actions}",
+    "settings.theme_mode.title": "Theme",
+    "settings.theme_mode.desc": "Interface color scheme",
+    "settings.theme_mode.dark": "Dark",
+    "settings.theme_mode.amoled": "AMOLED*",
+    "settings.theme_mode.light": "Light*"
 }
