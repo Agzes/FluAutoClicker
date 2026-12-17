@@ -130,11 +130,11 @@
 
 #macro-add-btn:hover {
     background: var(--accent) !important;
-    color: #000 !important;
+    color: var(--accent-text) !important;
 }
 
 #macro-add-btn:hover .icon {
-    color: #000 !important;
+    color: var(--accent-text) !important;
 }
 
 .macro-btn.add-btn {
@@ -145,7 +145,7 @@
 
 .macro-btn.add-btn:hover {
     background: var(--accent);
-    color: #000;
+    color: var(--accent-text);
 }
 
 .macro-recording-item {
@@ -459,7 +459,7 @@ body.window-acrylic .macro-action-item:nth-child(even) {
 }
 
 .macro-action-item.playing .action-icon {
-    color: #000;
+    color: var(--accent-text);
     background: var(--accent);
     transform: scale(1.04);
 }
@@ -917,7 +917,7 @@ body.window-acrylic .action-drag-handle:hover {
     flex: 2;
     margin-left: 0;
     background: var(--accent);
-    color: #000;
+    color: var(--accent-text);
     font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.2px;
@@ -926,7 +926,7 @@ body.window-acrylic .action-drag-handle:hover {
 
 .batch-actions .batch-apply-btn:hover:not(:disabled) {
     background: var(--accent);
-    color: #000;
+    color: var(--accent-text);
     filter: brightness(1.1);
 }
 
@@ -938,7 +938,7 @@ body.window-acrylic .action-drag-handle:hover {
 
 .batch-actions .batch-apply-btn:disabled:hover {
     background: var(--accent);
-    color: #000;
+    color: var(--accent-text);
 }
 
 .macro-quick-add-row {

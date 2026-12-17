@@ -79,6 +79,7 @@
 :root {
     --accent: rgba(135, 206, 250, 1);
     --accent-dim: rgba(79, 120, 145, 1);
+    --accent-text: #111111;
     --bg: rgba(15, 15, 15, 1);
     --surface: rgba(13, 13, 13, 1);
     --control-bg: rgba(20, 20, 20, 1);
@@ -168,19 +169,6 @@ body.font-no-italic * {
     --control-bg: rgb(255 255 255 / 5%);
     --control-dark: rgb(255 255 255 / 10%);
     --bg-color: var(--bg);
-}
-
-:root[data-theme="amoled"] .section-row,
-:root[data-theme="amoled"] header,
-:root[data-theme="amoled"] .footer-main,
-:root[data-theme="amoled"] .macro-list-container {
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%);
-}
-
-:root[data-theme="amoled"] .settings-list-item,
-:root[data-theme="amoled"] .help-duo-item,
-:root[data-theme="amoled"] .hotkey-list-item {
-    border-color: rgb(255 255 255 / 6%);
 }
 
 :root[data-theme="light"] {
@@ -275,8 +263,6 @@ body.font-no-italic * {
 
 :root[data-theme="light"] .settings-group-title {
     color: #555555;
-    border-bottom: 1px solid rgb(0 0 0 / 8%);
-    padding-bottom: 4px;
 }
 
 :root[data-theme="light"] .kb-divider {

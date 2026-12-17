@@ -54,6 +54,32 @@ function getRelativeLuminance(hex: string) {
     return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
 }
 
+function getAccentContrastColor(hex: string) {
+    return getRelativeLuminance(hex) < 0.24 ? "#ffffff" : "#111111";
+}
+
+function invertHexShade(hex: string) {
+    const hsv = hexToHsv(hex);
+    return hsvToHex({ h: hsv.h, s: hsv.s, v: 1 - hsv.v });
+}
+
+function getContrastRatio(lumA: number, lumB: number) {
+    const lighter = Math.max(lumA, lumB);
+    const darker = Math.min(lumA, lumB);
+    return (lighter + 0.05) / (darker + 0.05);
+}
+
+function resolveEffectiveAccent(baseColor: string): string {
+    const normalized = normalizeHexColor(baseColor) || "#77B6DD";
+    const theme = document.documentElement.getAttribute("data-theme") || "dark";
+    const bgHex = theme === "light" ? "#f7f7f7" : "#000000";
+    const ratio = getContrastRatio(
+        getRelativeLuminance(normalized),
+        getRelativeLuminance(bgHex),
+    );
+    return ratio < 1.25 ? invertHexShade(normalized) : normalized;
+}
+
 function rgbToHex(r: number, g: number, b: number) {
     return `#${[r, g, b].map((part) => Math.round(part).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
 }
@@ -120,6 +146,19 @@ export function initTheme() {
     const accentPreviewCircle = document.getElementById(
         "accent-preview-circle",
     );
+    const applyAccentCss = (effectiveColor: string) => {
+        document.documentElement.style.setProperty("--accent", effectiveColor);
+        const dimColor =
+            effectiveColor.length === 7 ? `${effectiveColor}66` : effectiveColor;
+        document.documentElement.style.setProperty("--accent-dim", dimColor);
+        document.documentElement.style.setProperty(
+            "--accent-text",
+            getAccentContrastColor(effectiveColor),
+        );
+        if (accentPreviewCircle) {
+            accentPreviewCircle.style.background = effectiveColor;
+        }
+    };
     const accentNameDisplay = document.getElementById("current-accent-name");
     let pickerHsv = hexToHsv("#77B6DD");
     let isDraggingPicker = false;
@@ -141,11 +180,14 @@ export function initTheme() {
         );
         if (hueSlider) hueSlider.value = Math.round(pickerHsv.h).toString();
         if (hexInput) hexInput.value = normalized;
-        if (darkWarning)
+        if (darkWarning) {
+            const isLightTheme =
+                document.documentElement.getAttribute("data-theme") === "light";
             darkWarning.setAttribute(
                 "aria-hidden",
-                String(getRelativeLuminance(normalized) >= 0.035),
+                String(isLightTheme || getRelativeLuminance(normalized) >= 0.035),
             );
+        }
     }
 
     function syncCustomPicker(color: string) {
@@ -195,18 +237,11 @@ export function initTheme() {
             if (name) localStorage.setItem("flu-theme-name", name);
         }
 
-        document.documentElement.style.setProperty("--accent", actualColor);
-        const dimColor =
-            actualColor.length === 7 ? `${actualColor}66` : actualColor;
-        document.documentElement.style.setProperty(
-            "--accent-dim",
-            dimColor,
-        );
+        const effectiveColor = resolveEffectiveAccent(actualColor);
+        applyAccentCss(effectiveColor);
         if (accentNameDisplay)
             accentNameDisplay.textContent =
                 name || localStorage.getItem("flu-theme-name") || t("custom_name", "Custom");
-        if (accentPreviewCircle)
-            accentPreviewCircle.style.background = actualColor;
         if (!isApplyingPickerColor) syncCustomPicker(actualColor);
 
         document.querySelectorAll(".accent-preset-btn").forEach((btn) => {
@@ -416,6 +451,11 @@ export function initTheme() {
         document
             .querySelectorAll(".interval-slider")
             .forEach((s) => updateSliderFill(s as HTMLInputElement));
+        const baseColor =
+            normalizeHexColor(localStorage.getItem("flu-theme-color") || "") ||
+            "#77B6DD";
+        applyAccentCss(resolveEffectiveAccent(baseColor));
+        syncCustomPicker(baseColor);
 
         if (emitChange) {
             emitSettingsChanged();

@@ -17,6 +17,69 @@ function applySurfaceThemeFromStorage() {
     }
 }
 
+function getRelativeLuminance(hex: string): number {
+    const clean = hex.trim().replace(/^#/, "");
+    if (!/^[0-9a-f]{6}$/i.test(clean)) return 0.5;
+    const value = Number.parseInt(clean, 16);
+    const toLinear = (c: number) => {
+        const n = c / 255;
+        return n <= 0.03928 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+    };
+    return (
+        0.2126 * toLinear((value >> 16) & 255) +
+        0.7152 * toLinear((value >> 8) & 255) +
+        0.0722 * toLinear(value & 255)
+    );
+}
+
+function getContrastTextColor(hex: string): string {
+    return getRelativeLuminance(hex) < 0.24 ? "#ffffff" : "#111111";
+}
+
+function resolveSandboxAccent(baseColor: string): string {
+    const clean = baseColor.trim().replace(/^#/, "");
+    if (!/^[0-9a-f]{6}$/i.test(clean)) return baseColor;
+    const normalized = `#${clean.toUpperCase()}`;
+    const theme = document.documentElement.getAttribute("data-theme") || "dark";
+    const bgLum = theme === "light" ? getRelativeLuminance("#f7f7f7") : 0;
+    const lum = getRelativeLuminance(normalized);
+    const ratio = (Math.max(lum, bgLum) + 0.05) / (Math.min(lum, bgLum) + 0.05);
+    if (ratio >= 1.25) return normalized;
+
+    const value = Number.parseInt(clean, 16);
+    const r = ((value >> 16) & 255) / 255;
+    const g = ((value >> 8) & 255) / 255;
+    const b = (value & 255) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const delta = max - min;
+    let h = 0;
+    if (delta !== 0) {
+        if (max === r) h = 60 * (((g - b) / delta) % 6);
+        else if (max === g) h = 60 * ((b - r) / delta + 2);
+        else h = 60 * ((r - g) / delta + 4);
+    }
+    const s = max === 0 ? 0 : delta / max;
+    const v = 1 - max;
+    const c = v * s;
+    const hs = h / 60;
+    const x = c * (1 - Math.abs((hs % 2) - 1));
+    const m = v - c;
+    let rr: number;
+    let gg: number;
+    let bb: number;
+    if (hs >= 0 && hs < 1) [rr, gg, bb] = [c, x, 0];
+    else if (hs < 2) [rr, gg, bb] = [x, c, 0];
+    else if (hs < 3) [rr, gg, bb] = [0, c, x];
+    else if (hs < 4) [rr, gg, bb] = [0, x, c];
+    else if (hs < 5) [rr, gg, bb] = [x, 0, c];
+    else [rr, gg, bb] = [c, 0, x];
+    return `#${[rr + m, gg + m, bb + m]
+        .map((ch) => Math.round(ch * 255).toString(16).padStart(2, "0"))
+        .join("")
+        .toUpperCase()}`;
+}
+
 async function syncThemeFromStorage() {
     applySurfaceThemeFromStorage();
     const mode = localStorage.getItem("flu-theme-mode") || "solid";
@@ -25,9 +88,14 @@ async function syncThemeFromStorage() {
         const sys = await getSystemAccentColor();
         if (sys) color = sys;
     }
-    document.documentElement.style.setProperty("--accent", color);
-    const dimColor = color.length === 7 ? `${color}66` : color;
+    const effective = resolveSandboxAccent(color);
+    document.documentElement.style.setProperty("--accent", effective);
+    const dimColor = effective.length === 7 ? `${effective}66` : effective;
     document.documentElement.style.setProperty("--accent-dim", dimColor);
+    document.documentElement.style.setProperty(
+        "--accent-text",
+        getContrastTextColor(effective),
+    );
     document.body.classList.toggle("font-no-italic", localStorage.getItem("flu-no-italic") === "true");
 }
 

@@ -392,7 +392,7 @@
     border: none;
     border-radius: 8px;
     background: var(--accent);
-    color: #000;
+    color: var(--accent-text);
     cursor: pointer;
     font-family: var(--font);
     font-size: 17px;
@@ -1157,7 +1157,7 @@
 }
 
 .unlock-slider-handle .icon {
-    color: #000;
+    color: var(--accent-text);
     font-size: 15px;
     font-weight: 900;
     width: 16px;
@@ -1382,7 +1382,7 @@
 .accent-preset-btn.active {
     background: var(--accent);
     border-color: transparent;
-    color: #000;
+    color: var(--accent-text);
     box-shadow:
         0 4px 12px rgba(0, 0, 0, 0.4),
         inset 0 1px 0 rgba(255, 255, 255, 0.2);
@@ -1396,7 +1396,7 @@
 }
 
 .accent-preset-btn.active .accent-preset-label {
-    color: #000;
+    color: var(--accent-text);
 }
 
 .font-picker-overlay {

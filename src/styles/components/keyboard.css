@@ -88,7 +88,7 @@
 
 .kb-key.active {
   background: var(--accent);
-  color: rgba(0, 0, 0, 1);
+  color: var(--accent-text);
 }
 
 .kb-key.kb-ツ:hover {
@@ -125,7 +125,7 @@
 .kb-key.kb-menu:hover,
 .kb-key.kb-back-btn:hover {
   background: var(--accent);
-  color: rgba(0, 0, 0, 1);
+  color: var(--accent-text);
 }
 
 

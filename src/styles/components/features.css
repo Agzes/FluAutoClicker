@@ -194,7 +194,7 @@
 
 .mode-card.active .mode-card-title,
 .mode-card.active .mode-card-desc {
-  color: #000;
+  color: var(--accent-text);
 }
 
 

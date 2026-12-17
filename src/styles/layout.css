@@ -131,7 +131,7 @@ header {
 }
 
 .tab.active {
-	color: rgba(0, 0, 0, 1);
+	color: var(--accent-text);
 	font-weight: 500;
 }
 

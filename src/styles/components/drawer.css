@@ -275,7 +275,7 @@
     justify-content: center;
     flex-shrink: 0;
     background: var(--accent);
-    color: #000;
+    color: var(--accent-text);
     transition: filter 0.2s ease;
 }
 
@@ -296,7 +296,7 @@
     justify-content: center;
     flex-shrink: 0;
     background: var(--accent);
-    color: #000;
+    color: var(--accent-text);
     font-size: 12px;
     font-weight: 500;
     line-height: 1;
@@ -508,7 +508,7 @@
     justify-content: center;
     border-radius: var(--radius);
     background: var(--accent);
-    color: #000;
+    color: var(--accent-text);
     font-size: 12px;
     font-weight: 600;
     margin-left: 0;
@@ -517,7 +517,7 @@
 
 .hotkey-portal-btn:hover {
     background: var(--accent);
-    color: #000;
+    color: var(--accent-text);
     filter: brightness(1.1);
 }
 
@@ -666,7 +666,7 @@
 }
 
 .hotkey-badge.listening {
-    color: #0b0b0b;
+    color: var(--accent-text);
     background: var(--accent);
     border-top-color: color-mix(in srgb, #ffffff 22%, var(--accent));
 }
