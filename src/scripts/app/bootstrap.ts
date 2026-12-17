@@ -1,4 +1,4 @@
-import { initDrawer, initJiggler, initTimingModal } from "../drawer";
+import { initDrawer, initJiggler } from "../drawer";
 import { initHotkeysEditor } from "../hotkeys";
 import { initKeyboard } from "../keyboard";
 import { initMacro } from "../macro";
@@ -54,8 +54,7 @@ export async function bootstrapApp() {
     void initProfiles();
 
     initCpsTestWindow();
-    const toggleMouseClicker = initStartStopControls();
-    initTimingModal(toggleMouseClicker);
+    initStartStopControls();
     initWindowControls();
     initTabAndToggleUi();
     initDrawerLaunchers();

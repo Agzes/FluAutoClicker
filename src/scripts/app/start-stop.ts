@@ -5,7 +5,6 @@ import { syncAllKeyboardSettings } from "../keyboard";
 import { ensureMacroReady } from "../macro";
 import { syncAllMouseSettings } from "../mouse";
 import { notify } from "../notifications";
-import { getPlatformCapabilities } from "../platform-capabilities";
 import { getSelectedMode, setSelectedMode, updateTabStates } from "../ui";
 import type { AppMode } from "../ui";
 
@@ -103,11 +102,13 @@ function warnDangerousSettings(tab: SupportedTab): void {
 
     if (tab === "mouse") {
         const interval = getMouseIntervalMs();
-        const cps = interval > 0 ? 1000 / interval : 0;
-        if (cps > 500) {
-            warnings.push(t("warning.high_cps", "High CPS ({cps}) may be unstable.", {
-                cps: String(Math.round(cps)),
-            }));
+        if (interval <= 3) {
+            warnings.push(
+                t(
+                    "performance_warning.line2",
+                    "Intervals below 3ms may cause lag or high CPU usage.",
+                ),
+            );
         }
 
         if (getActiveToggle("press-hold-toggle") === "hold") {
@@ -154,28 +155,8 @@ function warnDangerousSettings(tab: SupportedTab): void {
     next.forEach((message) => activeDangerWarnings.add(message));
 }
 
-function showTimingWarningModal() {
-    const modal = document.getElementById("timing-warning-modal");
-    const handle = document.getElementById("timing-unlock-handle");
-    if (!modal || !handle) {
-        return;
-    }
-
-    modal.style.display = "flex";
-    requestAnimationFrame(() => {
-        modal.classList.add("active");
-    });
-    window.setTimeout(() => handle.focus(), 50);
-    document.getElementById("content")?.classList.add("blurred");
-}
-
 async function toggleMouseClicker() {
     return invoke<boolean>("toggle_clicker", { source: "button" });
-}
-
-async function shouldShowTimingWarning() {
-    const capabilities = await getPlatformCapabilities();
-    return capabilities.os !== "linux";
 }
 
 function rememberRunningMode(mode: AppMode, isRunning: boolean) {
@@ -247,11 +228,6 @@ async function handleStartButtonClick() {
             return;
         }
 
-        if (!isAlreadyRunning && getMouseIntervalMs() <= 3 && await shouldShowTimingWarning()) {
-            showTimingWarningModal();
-            return;
-        }
-
         if (!isAlreadyRunning) {
             await syncAllMouseSettings();
             warnDangerousSettings("mouse");
@@ -277,6 +253,13 @@ export function initStartStopControls() {
     }
 
     let warningTimer: number | null = null;
+    const runDangerCheckNow = () => {
+        if (warningTimer !== null) {
+            window.clearTimeout(warningTimer);
+            warningTimer = null;
+        }
+        warnDangerousSettings(getActiveTab());
+    };
     const scheduleDangerCheck = () => {
         if (warningTimer !== null) {
             window.clearTimeout(warningTimer);
@@ -284,11 +267,22 @@ export function initStartStopControls() {
         warningTimer = window.setTimeout(() => {
             warningTimer = null;
             warnDangerousSettings(getActiveTab());
-        }, 250);
+        }, 120);
     };
 
-    document.addEventListener("input", scheduleDangerCheck);
-    document.addEventListener("change", scheduleDangerCheck);
+    document.addEventListener("input", (event) => {
+        const target = event.target as HTMLElement | null;
+        if (
+            target?.matches(
+                "#mouse-hours, #mouse-minutes, #mouse-seconds, #mouse-ms, #mouse-slider, .interval-slider",
+            )
+        ) {
+            runDangerCheckNow();
+            return;
+        }
+        scheduleDangerCheck();
+    });
+    document.addEventListener("change", runDangerCheckNow);
     document.addEventListener("click", (event) => {
         const target = event.target as HTMLElement | null;
         if (target?.closest(".toggle-option, .multi-btn, .drawer-toggle")) {

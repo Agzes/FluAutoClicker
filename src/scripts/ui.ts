@@ -337,19 +337,19 @@ export function initInputs() {
         inputEl.addEventListener("blur", () => {
             if (inputEl.value === "") {
                 inputEl.value = "0";
-                inputEl.dispatchEvent(new Event("input"));
+                inputEl.dispatchEvent(new Event("input", { bubbles: true }));
             }
         });
         inputEl.addEventListener(
             "wheel",
-            (e: any) => {
+            (e: WheelEvent) => {
                 e.preventDefault();
                 const step = parseFloat(inputEl.getAttribute("step") || "1");
                 const val = parseFloat(inputEl.value) || 0;
                 inputEl.value = (
                     e.deltaY < 0 ? val + step : Math.max(0, val - step)
                 ).toString();
-                inputEl.dispatchEvent(new Event("input"));
+                inputEl.dispatchEvent(new Event("input", { bubbles: true }));
             },
             { passive: false },
         );
