@@ -23,6 +23,7 @@ import { initTabAndToggleUi } from "./toggle-groups";
 import { initWindowControls } from "./window-controls";
 import { initWindowGeometry } from "../window-geometry";
 import { initKeyboardPartyMode } from "./easter-egg";
+import { initHelpSnow } from "./help-snow";
 import { initNativeShellGuards } from "./native-shell-guards";
 import { initLocalShortcuts } from "./local-shortcuts";
 import { initModalAccessibility } from "../modal-a11y";
@@ -60,6 +61,7 @@ export async function bootstrapApp() {
     initDrawerLaunchers();
     initCustomScrollbars();
     initKeyboardPartyMode();
+    initHelpSnow();
     initStartupModals();
     initNotifications();
     initRunProgress();
