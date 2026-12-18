@@ -156,6 +156,18 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
 }
 
+.drawer-header-left.has-back {
+    background: transparent;
+    box-shadow: none;
+}
+
+.drawer-header #drawer-back-btn {
+    width: 100%;
+    height: 24px;
+    color: var(--text);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
 .drawer-body {
     flex: 1;
     background: var(--surface);

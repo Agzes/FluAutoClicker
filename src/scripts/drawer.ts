@@ -20,6 +20,12 @@ const DRAWER_FOCUSABLE_SELECTOR = [
 ].join(",");
 
 let drawerReturnFocus: HTMLElement | null = null;
+let activeDrawerBackTarget: { sectionId: string; title: string; icon: string } | null = null;
+
+const DRAWER_BACK_TARGETS: Record<string, { sectionId: string; title: string; icon: string }> = {
+    "section-licenses": { sectionId: "section-help", title: "Help & Resources", icon: "&#xe47b;" },
+    "section-updates": { sectionId: "section-help", title: "Help & Resources", icon: "&#xe47b;" },
+};
 
 const DRAWER_HEIGHT_KEY = "flu-drawer-height-pct";
 const DRAWER_HEIGHT_DEFAULT = 75;
@@ -97,6 +103,8 @@ export function openDrawer(sectionId: string, title: string, icon?: string) {
     const drawerSection = document.getElementById("drawer-title-section");
     const drawerGroup = document.getElementById("drawer-title-group");
     const drawerTitleIcon = document.getElementById("drawer-title-icon");
+    const drawerBackBtn = document.getElementById("drawer-back-btn");
+    const drawerHeaderLeft = drawerTitleIcon?.parentElement ?? null;
     const drawerSections = document.querySelectorAll(".drawer-section");
 
     if (!drawer || !drawerOverlay || !drawerSection) return;
@@ -115,9 +123,19 @@ export function openDrawer(sectionId: string, title: string, icon?: string) {
     } else if (drawerGroup) {
         drawerGroup.textContent = "";
     }
-    if (drawerTitleIcon) {
-        drawerTitleIcon.innerHTML = icon || "";
-        drawerTitleIcon.style.display = icon ? "flex" : "none";
+    const backTarget = DRAWER_BACK_TARGETS[sectionId] ?? null;
+    activeDrawerBackTarget = backTarget;
+    if (backTarget) {
+        if (drawerTitleIcon) drawerTitleIcon.style.display = "none";
+        if (drawerBackBtn) drawerBackBtn.style.display = "flex";
+        drawerHeaderLeft?.classList.add("has-back");
+    } else {
+        if (drawerBackBtn) drawerBackBtn.style.display = "none";
+        drawerHeaderLeft?.classList.remove("has-back");
+        if (drawerTitleIcon) {
+            drawerTitleIcon.innerHTML = icon || "";
+            drawerTitleIcon.style.display = icon ? "flex" : "none";
+        }
     }
 
     drawerSections.forEach((s) => s.classList.remove("active"));
@@ -349,6 +367,11 @@ export function initDrawer() {
 
     drawerClose?.addEventListener("click", closeDrawer);
     drawerOverlay?.addEventListener("click", closeDrawer);
+    document.getElementById("drawer-back-btn")?.addEventListener("click", () => {
+        if (!activeDrawerBackTarget) return;
+        const { sectionId, title, icon } = activeDrawerBackTarget;
+        openDrawer(sectionId, title, icon);
+    });
 
     document
         .getElementById("settings-btn")
