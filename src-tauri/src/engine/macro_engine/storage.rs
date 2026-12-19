@@ -11,6 +11,10 @@ pub fn next_save_generation() -> u64 {
     MACRO_SAVE_GENERATION.fetch_add(1, Ordering::SeqCst) + 1
 }
 
+pub fn is_latest_save_generation(generation: u64) -> bool {
+    generation >= MACRO_SAVE_GENERATION.load(Ordering::SeqCst)
+}
+
 use super::state::MacroFile;
 use super::types::{MacroAction, MacroRecordingOptions, MacroRepeatMode};
 
