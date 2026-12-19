@@ -20,6 +20,14 @@ import {
     WINDOW_CONTROL_ICONS_STORAGE_KEY,
     type WindowControlIconStyle,
 } from "./window-control-icons";
+import {
+    applyWindowOpacity,
+    clampWindowOpacity,
+    getWindowOpacity,
+    isWindowOpacityEnabled,
+    WINDOW_OPACITY_ENABLED_STORAGE_KEY,
+    WINDOW_OPACITY_STORAGE_KEY,
+} from "./window-effects";
 
 type Hotkeys = {
     toggle_start_stop: string;
@@ -362,6 +370,14 @@ function applyLocalStorageSnapshot(config: AppConfigFile) {
         "flu-window-acrylic",
         frontendState.acrylic_enabled === true ? "true" : "false",
     );
+    const windowOpacityEnabled = frontendState.window_opacity_enabled === true;
+    const windowOpacity = clampWindowOpacity(frontendState.window_opacity);
+    localStorage.setItem(
+        WINDOW_OPACITY_ENABLED_STORAGE_KEY,
+        windowOpacityEnabled ? "true" : "false",
+    );
+    localStorage.setItem(WINDOW_OPACITY_STORAGE_KEY, String(windowOpacity));
+    applyWindowOpacity(windowOpacity, windowOpacityEnabled, false);
     localStorage.setItem(
         ALWAYS_ON_TOP_STORAGE_KEY,
         frontendState.always_on_top === true ? "true" : "false",
@@ -852,6 +868,8 @@ async function captureConfigSnapshot(): Promise<AppConfigFile> {
             active_tab: activeTab,
             acrylic_enabled:
                 localStorage.getItem("flu-window-acrylic") === "true",
+            window_opacity_enabled: isWindowOpacityEnabled(),
+            window_opacity: getWindowOpacity(),
             always_on_top:
                 localStorage.getItem(ALWAYS_ON_TOP_STORAGE_KEY) === "true",
             window_control_icons: (document

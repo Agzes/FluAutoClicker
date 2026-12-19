@@ -1,7 +1,10 @@
 import { getSystemAccentColor, updateIndicator, updateSliderFill } from "./utils";
 import {
     applyWindowEffects,
+    applyWindowOpacity,
+    getWindowOpacity,
     isAcrylicPreferred,
+    isWindowOpacityEnabled,
     setAcrylicPreferred,
 } from "./window-effects";
 import { emitSettingsChanged } from "./settings-persistence";
@@ -425,6 +428,59 @@ export function initTheme() {
     const SURFACE_THEME_STORAGE_KEY = "flu-surface-theme";
     const VALID_SURFACE_THEMES = new Set(["dark", "amoled", "light"]);
 
+    const opacitySetting = document.getElementById("window-opacity-setting");
+    const opacityTrigger = document.getElementById(
+        "window-opacity-toggle-trigger",
+    );
+    const opacityToggle = document.getElementById("window-opacity-toggle");
+    const opacityControls = document.getElementById("window-opacity-controls");
+    const opacitySlider = document.getElementById(
+        "window-opacity-slider",
+    ) as HTMLInputElement | null;
+    const opacityValueEl = document.getElementById("window-opacity-value");
+
+    const syncOpacityControl = (
+        value: unknown,
+        enabled: boolean,
+        persist = false,
+    ) => {
+        const opacity = applyWindowOpacity(value, enabled, persist);
+        opacityToggle?.classList.toggle("active", enabled);
+        opacitySetting?.classList.toggle("expanded", enabled);
+        if (opacityControls) {
+            opacityControls.setAttribute(
+                "aria-hidden",
+                enabled ? "false" : "true",
+            );
+        }
+        if (opacitySlider) {
+            opacitySlider.tabIndex = enabled ? 0 : -1;
+            opacitySlider.value = String(opacity);
+            updateSliderFill(opacitySlider);
+        }
+        if (opacityValueEl) {
+            opacityValueEl.textContent = `${opacity}%`;
+        }
+    };
+
+    syncOpacityControl(getWindowOpacity(), isWindowOpacityEnabled(), false);
+
+    opacityTrigger?.addEventListener("click", () => {
+        const nextEnabled = !(
+            opacityToggle?.classList.contains("active") ?? false
+        );
+        syncOpacityControl(getWindowOpacity(), nextEnabled, true);
+        emitSettingsChanged();
+    });
+
+    opacitySlider?.addEventListener("input", () => {
+        syncOpacityControl(opacitySlider.value, true, true);
+    });
+    opacitySlider?.addEventListener("change", () => {
+        syncOpacityControl(opacitySlider.value, true, true);
+        emitSettingsChanged();
+    });
+
     const applySurfaceTheme = (rawTheme: string, emitChange = false) => {
         const nextTheme = VALID_SURFACE_THEMES.has(rawTheme) ? rawTheme : "dark";
         localStorage.setItem(SURFACE_THEME_STORAGE_KEY, nextTheme);
@@ -493,5 +549,6 @@ export function initTheme() {
         document.documentElement.dataset.acrylicEnabled = acrylicEnabled
             ? "1"
             : "0";
+        syncOpacityControl(getWindowOpacity(), isWindowOpacityEnabled(), false);
     });
 }

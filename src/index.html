@@ -1862,6 +1862,7 @@
                             class="control-btn drawer-back-btn"
                             id="drawer-back-btn"
                             title="Back"
+                            data-i18n-title="drawer.back"
                             aria-label="Back"
                             style="display: none"
                         >
@@ -2254,6 +2255,98 @@
                                             class="drawer-toggle"
                                             id="acrylic-toggle"
                                         ></div>
+                                    </div>
+
+                                    <div
+                                        class="settings-list-item window-opacity-item"
+                                        id="window-opacity-setting"
+                                    >
+                                        <div
+                                            class="window-opacity-header"
+                                            id="window-opacity-toggle-trigger"
+                                        >
+                                            <div class="settings-item-icon">
+                                                <svg
+                                                    class="settings-window-icon"
+                                                    width="16"
+                                                    height="16"
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    stroke-width="2"
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    aria-hidden="true"
+                                                >
+                                                    <rect
+                                                        x="3"
+                                                        y="3"
+                                                        width="18"
+                                                        height="18"
+                                                        rx="3"
+                                                    ></rect>
+                                                    <path
+                                                        d="M3 12h18"
+                                                        stroke-opacity="0.45"
+                                                    ></path>
+                                                    <path
+                                                        d="M12 3v18"
+                                                        stroke-opacity="0.45"
+                                                    ></path>
+                                                    <rect
+                                                        x="3"
+                                                        y="3"
+                                                        width="9"
+                                                        height="9"
+                                                        fill="currentColor"
+                                                        fill-opacity="0.35"
+                                                        stroke="none"
+                                                    ></rect>
+                                                </svg>
+                                            </div>
+                                            <div class="settings-item-content">
+                                                <span
+                                                    class="settings-item-title"
+                                                    data-i18n="settings.opacity.title"
+                                                    >Window Transparency</span
+                                                >
+                                                <span
+                                                    class="settings-item-desc"
+                                                    data-i18n="settings.opacity.desc"
+                                                    >Adjust overall window
+                                                    opacity</span
+                                                >
+                                            </div>
+                                            <div
+                                                class="drawer-toggle"
+                                                id="window-opacity-toggle"
+                                            ></div>
+                                        </div>
+                                        <div
+                                            class="window-opacity-collapse"
+                                            id="window-opacity-controls"
+                                            aria-hidden="true"
+                                        >
+                                            <div class="window-opacity-collapse-inner">
+                                                <div class="window-opacity-slider-row">
+                                                    <input
+                                                        type="range"
+                                                        class="interval-slider"
+                                                        id="window-opacity-slider"
+                                                        min="30"
+                                                        max="99"
+                                                        step="1"
+                                                        value="85"
+                                                        tabindex="-1"
+                                                    />
+                                                    <span
+                                                        class="window-opacity-value"
+                                                        id="window-opacity-value"
+                                                        >85%</span
+                                                    >
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
 
                                     <div

@@ -46,6 +46,21 @@ mod raw_acrylic {
     const WCA_ACCENT_POLICY: u32 = 19;
     const ACCENT_DISABLED: u32 = 0;
     const ACCENT_ENABLE_ACRYLICBLURBEHIND: u32 = 4;
+    const GWL_EXSTYLE: i32 = -20;
+    const WS_EX_LAYERED: isize = 0x0008_0000;
+    const LWA_ALPHA: u32 = 0x0000_0002;
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn GetWindowLongPtrW(hwnd: *mut std::ffi::c_void, index: i32) -> isize;
+        fn SetWindowLongPtrW(hwnd: *mut std::ffi::c_void, index: i32, new_long: isize) -> isize;
+        fn SetLayeredWindowAttributes(
+            hwnd: *mut std::ffi::c_void,
+            cr_key: u32,
+            b_alpha: u8,
+            dw_flags: u32,
+        ) -> i32;
+    }
 
     type SetWindowCompositionAttributeFn =
         unsafe extern "system" fn(*mut std::ffi::c_void, *mut WinCompatAttrData) -> i32;
@@ -149,6 +164,33 @@ mod raw_acrylic {
         };
 
         unsafe { func(hwnd, &mut data) != 0 }
+    }
+
+    pub fn set_window_opacity(
+        window: &(impl HasWindowHandle + ?Sized),
+        opacity_percent: u8,
+    ) -> bool {
+        let hwnd = match hwnd_from_window(window) {
+            Some(h) => h,
+            None => return false,
+        };
+        let clamped = opacity_percent.clamp(30, 100);
+        unsafe {
+            let ex_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            if clamped >= 100 {
+                if (ex_style & WS_EX_LAYERED) != 0 {
+                    SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+                    SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex_style & !WS_EX_LAYERED);
+                }
+                true
+            } else {
+                let alpha = ((clamped as u16 * 255 + 50) / 100) as u8;
+                if (ex_style & WS_EX_LAYERED) == 0 {
+                    SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex_style | WS_EX_LAYERED);
+                }
+                SetLayeredWindowAttributes(hwnd, 0, alpha, LWA_ALPHA) != 0
+            }
+        }
     }
 }
 
@@ -262,6 +304,22 @@ pub(crate) fn clear_window_acrylic<W: raw_window_handle::HasWindowHandle + ?Size
     window: &W,
 ) -> bool {
     clear_window_acrylic_impl(window)
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn apply_window_opacity<W: raw_window_handle::HasWindowHandle + ?Sized>(
+    window: &W,
+    opacity_percent: u8,
+) -> bool {
+    raw_acrylic::set_window_opacity(window, opacity_percent)
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn apply_window_opacity<W: raw_window_handle::HasWindowHandle + ?Sized>(
+    _window: &W,
+    _opacity_percent: u8,
+) -> bool {
+    false
 }
 
 fn handle_cli_matches(app: &AppHandle, state: &Arc<AppState>) {
@@ -1216,6 +1274,7 @@ pub fn run() {
             check_hyprland,
             get_system_accent_color,
             set_window_acrylic,
+            set_window_opacity,
             set_macro_speed_multiplier,
             get_macro_speed_multiplier,
             save_font_file,

@@ -600,6 +600,11 @@ pub fn set_window_acrylic(
 }
 
 #[tauri::command]
+pub fn set_window_opacity(window: Window, opacity: u8) -> bool {
+    crate::apply_window_opacity(&window, opacity)
+}
+
+#[tauri::command]
 pub fn get_system_accent_color() -> Result<String, String> {
     #[cfg(target_os = "windows")]
     {
