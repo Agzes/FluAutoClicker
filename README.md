@@ -1,12 +1,12 @@
 <div align="center">
 
-> ⚠️ Warning: FluAutoClicker is an early beta. Expect bugs, errors, and instability. ⚠️ <br> 🛠️ We're working on a **stable version** and _Linux support_, stay tuned! ❤️
+> ⚠️ Beta. Windows is stable, Linux support is available and improving. 🛠️ <br> 🛠️ Report bugs in Issues or Discord. ❤️
 
 <a href="https://agzes.github.io/go/to/discord">
   <img src="docs/readme/joincommunity.png" alt="Join the FluAutoClicker community" style="width:40%; min-width:150px; max-width:400px;">
 </a>
 
-<img src="docs/readme/fluautoclicker.png" alt="FluAutoClicker">
+<img src="docs/readme/fluautoclicker.v.0.1.0-beta.10.png" alt="FluAutoClicker">
 
 _**A modern, cross-platform, open-source automation tool for mouse clicks, keyboard input, and macros.**_
 <a href="https://github.com/Agzes/FluAutoClicker/releases/latest">
@@ -66,6 +66,19 @@ Macro mode is for multi-action automation. A macro can contain:
 
 Macros can be recorded, edited, duplicated, reordered with drag-and-drop, saved, and replayed with infinite, finite-times, or finite-duration repeat modes.
 
+## Showcase
+
+<table>
+  <tr>
+    <td align="center"><sub>v.0.1.0-beta.10 • Dark (default)</sub><br><img src="docs/readme/themes/dark.png" alt="Dark theme"></td>
+    <td align="center"><sub>v.0.1.0-beta.10 • Acrylic (Windows only)</sub><br><img src="docs/readme/themes/acrylic.png" alt="Acrylic theme"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>v.0.1.0-beta.10 • AMOLED (beta)</sub><br><img src="docs/readme/themes/amoled.png" alt="AMOLED theme"></td>
+    <td align="center"><sub>v.0.1.0-beta.10 • Light (beta)</sub><br><img src="docs/readme/themes/light.png" alt="Light theme"></td>
+  </tr>
+</table>
+
 ## Platform Support
 
 | Platform | Status       | Notes                                                                                                                                                                                                                                                                                                                                                                      |
@@ -123,6 +136,20 @@ Release automation currently produces:
 - `FluAutoClicker-X.Y.Z-linux-x64.deb` - Linux x64 DEB package.
 - `FluAutoClicker-X.Y.Z-linux-x64.rpm` - Linux x64 RPM package.
 - `SHA256SUMS.txt` - SHA256 sums for release assets.
+
+### Arch Linux (AUR)
+
+FluAutoClicker is available on the [AUR](https://aur.archlinux.org/packages/fluautoclicker):
+
+```bash
+yay -S fluautoclicker
+```
+
+or with `paru`:
+
+```bash
+paru -S fluautoclicker
+```
 
 ## Build from Source
 
