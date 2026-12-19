@@ -18,8 +18,8 @@ importers:
         specifier: ^2
         version: 2.7.3
       lucide-static:
-        specifier: ^1.89.0
-        version: 1.89.0
+        specifier: ^1.90.0
+        version: 1.90.0
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -887,8 +887,8 @@ packages:
   lodash.truncate@4.4.2:
     resolution: {integrity: sha512-jttmRe7bRse52OsWIMDLaXxWqRAmtIUccAQ3garviCqJjafXOfNMO0yMfNpdD6zbGaTU0P5Nz7e7gAT6cKmJRw==}
 
-  lucide-static@1.89.0:
-    resolution: {integrity: sha512-bYYyGCTr49WMpv920sv8hs1YyQquQBi5gnNMfozJXJaSl4N2K7Qa0VYgOYXgar2rqZuIVy3vwB+JY7hXSOXmqw==}
+  lucide-static@1.90.0:
+    resolution: {integrity: sha512-GTh4j6E/Cz8FQzR20fUh7kQ6IwZ2rGE9hxCYdFhgxUdxSyeOoPqLrcQWNeFqNLUpYXulNhtuWZn3U365bho1ig==}
 
   mathml-tag-names@4.0.0:
     resolution: {integrity: sha512-aa6AU2Pcx0VP/XWnh8IGL0SYSgQHDT6Ucror2j2mXeFAlN3ahaNs8EZtG1YiticMkSLj3Gt6VPFfZogt7G5iFQ==}
@@ -1926,7 +1926,7 @@ snapshots:
 
   lodash.truncate@4.4.2: {}
 
-  lucide-static@1.89.0: {}
+  lucide-static@1.90.0: {}
 
   mathml-tag-names@4.0.0: {}
 
