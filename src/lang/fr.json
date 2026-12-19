@@ -140,6 +140,8 @@
     "donate": "Faire un don",
     "help.license": "Licence GPL-3.0 © Agzes 2026",
     "help.licenses": "Licences",
+    "help.snow_enable": "Activer la neige",
+    "help.snow_disable": "Désactiver la neige",
     "drawer.licenses": "Licences",
     "drawer.back": "Retour",
     "licenses.application": "Licence d'application",

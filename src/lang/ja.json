@@ -140,6 +140,8 @@
     "donate": "支援",
     "help.license": "GPL-3.0 ライセンス © Agzes 2026",
     "help.licenses": "ライセンス",
+    "help.snow_enable": "雪を有効にする",
+    "help.snow_disable": "雪を無効にする",
     "drawer.licenses": "ライセンス",
     "drawer.back": "戻る",
     "licenses.application": "アプリケーションライセンス",

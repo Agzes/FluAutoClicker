@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+
 type SnowFlake = {
     x: number;
     y: number;
@@ -329,11 +331,15 @@ export function initHelpSnow() {
     toggleBtn.id = "help-snow-toggle-btn";
     toggleBtn.appendChild(createSnowflakeIcon());
     const syncToggleUi = () => {
+        const label = enabled
+            ? t("help.snow_disable", "Disable snow")
+            : t("help.snow_enable", "Enable snow");
         toggleBtn.classList.toggle("active", enabled);
         toggleBtn.setAttribute("aria-pressed", String(enabled));
-        toggleBtn.title = enabled ? "Disable snow" : "Enable snow";
-        toggleBtn.setAttribute("aria-label", enabled ? "Disable snow" : "Enable snow");
+        toggleBtn.title = label;
+        toggleBtn.setAttribute("aria-label", label);
     };
+    window.addEventListener("flu-language-changed", syncToggleUi);
     section.appendChild(toggleBtn);
 
     const canvas = document.createElement("canvas");

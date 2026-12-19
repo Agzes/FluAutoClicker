@@ -140,6 +140,8 @@
     "donate": "捐赠",
     "help.license": "GPL-3.0 许可证 © Agzes 2026",
     "help.licenses": "许可证",
+    "help.snow_enable": "开启下雪效果",
+    "help.snow_disable": "关闭下雪效果",
     "drawer.licenses": "许可证",
     "drawer.back": "返回",
     "licenses.application": "应用程序许可证",
