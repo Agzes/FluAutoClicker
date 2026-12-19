@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getPlatformCapabilities } from "./platform-capabilities";
+import { t } from "./i18n";
 
 const UINPUT_DISMISS_KEY = "flu_uinput_permission_dismissed_v1";
 let permissionActionInFlight = false;
@@ -52,9 +53,21 @@ async function hasUinputPermission() {
 async function refreshUinputStatus() {
     const hasPermission = await hasUinputPermission();
     if (hasPermission) {
-        setStatus("Permission is available. Linux input automation is ready.", "success");
+        setStatus(
+            t(
+                "uinput.status_ready",
+                "Permission is available. Linux input automation is ready.",
+            ),
+            "success",
+        );
     } else {
-        setStatus("Permission is still missing. Use temporary access or install the udev rule.", "info");
+        setStatus(
+            t(
+                "uinput.status_missing",
+                "Permission is still missing. Use temporary access or install the udev rule.",
+            ),
+            "info",
+        );
     }
     return hasPermission;
 }
@@ -68,8 +81,14 @@ async function runPermissionAction(command: "request_uinput_permissions" | "inst
     setBusy(true);
     setStatus(
         command === "install_uinput_udev_rule"
-            ? "Opening administrator prompt and installing udev rule..."
-            : "Opening administrator prompt and granting temporary access...",
+            ? t(
+                  "uinput.status_installing_rule",
+                  "Opening administrator prompt and installing udev rule...",
+              )
+            : t(
+                  "uinput.status_granting_temp",
+                  "Opening administrator prompt and granting temporary access...",
+              ),
         "info",
     );
 
@@ -79,14 +98,26 @@ async function runPermissionAction(command: "request_uinput_permissions" | "inst
         if (hasPermission) {
             setStatus(
                 command === "install_uinput_udev_rule"
-                    ? "udev rule installed. Log out and back in if access disappears after restart."
-                    : "Temporary access granted for this boot.",
+                    ? t(
+                          "uinput.status_rule_installed",
+                          "udev rule installed. Log out and back in if access disappears after restart.",
+                      )
+                    : t(
+                          "uinput.status_temp_granted",
+                          "Temporary access granted for this boot.",
+                      ),
                 "success",
             );
             window.setTimeout(() => hideModal(document.getElementById("uinput-permission-modal")), 1400);
         }
     } catch (error) {
-        setStatus(String(error || "Permission request failed."), "error");
+        setStatus(
+            String(
+                error ||
+                    t("uinput.status_failed", "Permission request failed."),
+            ),
+            "error",
+        );
     } finally {
         permissionActionInFlight = false;
         setBusy(false);

@@ -645,5 +645,17 @@
     "settings.theme_mode.desc": "Interface color scheme",
     "settings.theme_mode.dark": "Dark",
     "settings.theme_mode.amoled": "AMOLED*",
-    "settings.theme_mode.light": "Light*"
+    "settings.theme_mode.light": "Light*",
+    "uinput.status_ready": "Permission is available. Linux input automation is ready.",
+    "uinput.status_missing": "Permission is still missing. Use temporary access or install the udev rule.",
+    "uinput.status_installing_rule": "Opening administrator prompt and installing udev rule...",
+    "uinput.status_granting_temp": "Opening administrator prompt and granting temporary access...",
+    "uinput.status_rule_installed": "udev rule installed. Log out and back in if access disappears after restart.",
+    "uinput.status_temp_granted": "Temporary access granted for this boot.",
+    "uinput.status_failed": "Permission request failed.",
+    "fonts.downloaded": "\"{name}\" downloaded",
+    "fonts.download_failed": "Failed to download \"{name}\"",
+    "fonts.already_imported": "Font already imported",
+    "fonts.imported": "\"{name}\" imported",
+    "fonts.import_failed": "Failed to import font"
 }

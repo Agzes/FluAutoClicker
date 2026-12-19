@@ -575,11 +575,11 @@ async function downloadGoogleFont(font: FontFace): Promise<void> {
         saveDownloadedFontInfo({ id: font.id, family: font.family });
         font.status = "ready";
 
-        notify(`"${font.name}" downloaded`, "success", 1800);
+        notify(t("fonts.downloaded", "{name} downloaded", { name: font.name }), "success", 1800);
         emitFontListUpdate();
     } catch {
         font.status = "ready";
-        notify(`Failed to download "${font.name}"`, "error", 2800);
+        notify(t("fonts.download_failed", "Failed to download {name}", { name: font.name }), "error", 2800);
         emitFontListUpdate();
     }
 }
@@ -812,7 +812,7 @@ export function initFonts(): void {
             const id = `imported-${fileName.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
 
             if (findFontById(id)) {
-                notify("Font already imported", "info", 1800);
+                notify(t("fonts.already_imported", "Font already imported"), "info", 1800);
                 return;
             }
 
@@ -853,14 +853,14 @@ export function initFonts(): void {
                 ext,
             });
 
-            notify(`"${familyName}" imported`, "success", 1800);
+            notify(t("fonts.imported", "{name} imported", { name: familyName }), "success", 1800);
             refreshFontList(pickerTarget, fontSearchInput?.value || "");
 
             if (pickerTarget === "app") setFontApp(id);
             else setFontLoc(id);
             updateFontNames();
         } catch {
-            notify("Failed to import font", "error", 2800);
+            notify(t("fonts.import_failed", "Failed to import font"), "error", 2800);
         }
     }
 

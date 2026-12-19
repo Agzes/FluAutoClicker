@@ -645,5 +645,17 @@
     "settings.theme_mode.desc": "Esquema de cores da interface",
     "settings.theme_mode.dark": "Escuro",
     "settings.theme_mode.amoled": "AMOLED*",
-    "settings.theme_mode.light": "Claro*"
+    "settings.theme_mode.light": "Claro*",
+    "uinput.status_ready": "Permissão disponível. A automação de entrada no Linux está pronta.",
+    "uinput.status_missing": "A permissão ainda está ausente. Use o acesso temporário ou instale a regra udev.",
+    "uinput.status_installing_rule": "Abrindo prompt de administrador e instalando a regra udev...",
+    "uinput.status_granting_temp": "Abrindo prompt de administrador e concedendo acesso temporário...",
+    "uinput.status_rule_installed": "Regra udev instalada. Saia e entre novamente se o acesso desaparecer após reiniciar.",
+    "uinput.status_temp_granted": "Acesso temporário concedido para esta inicialização.",
+    "uinput.status_failed": "Falha ao solicitar permissão.",
+    "fonts.downloaded": "\"{name}\" baixado",
+    "fonts.download_failed": "Falha ao baixar \"{name}\"",
+    "fonts.already_imported": "Fonte já importada",
+    "fonts.imported": "\"{name}\" importado",
+    "fonts.import_failed": "Falha ao importar fonte"
 }

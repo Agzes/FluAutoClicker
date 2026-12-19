@@ -645,5 +645,17 @@
     "settings.theme_mode.desc": "界面配色方案",
     "settings.theme_mode.dark": "深色",
     "settings.theme_mode.amoled": "AMOLED*",
-    "settings.theme_mode.light": "浅色*"
+    "settings.theme_mode.light": "浅色*",
+    "uinput.status_ready": "权限已就绪。Linux 输入自动化可以使用了。",
+    "uinput.status_missing": "仍缺少权限。请使用临时访问或安装 udev 规则。",
+    "uinput.status_installing_rule": "正在打开管理员提示并安装 udev 规则...",
+    "uinput.status_granting_temp": "正在打开管理员提示并授予临时访问权限...",
+    "uinput.status_rule_installed": "udev 规则已安装。如果重启后权限失效，请注销并重新登录。",
+    "uinput.status_temp_granted": "已授予本次启动期间的临时访问权限。",
+    "uinput.status_failed": "权限请求失败。",
+    "fonts.downloaded": "已下载“{name}”",
+    "fonts.download_failed": "下载“{name}”失败",
+    "fonts.already_imported": "字体已导入",
+    "fonts.imported": "已导入“{name}”",
+    "fonts.import_failed": "导入字体失败"
 }

@@ -645,5 +645,17 @@
     "settings.theme_mode.desc": "인터페이스 색상 테마",
     "settings.theme_mode.dark": "다크",
     "settings.theme_mode.amoled": "AMOLED*",
-    "settings.theme_mode.light": "라이트*"
+    "settings.theme_mode.light": "라이트*",
+    "uinput.status_ready": "권한이 사용 가능합니다. Linux 입력 자동화가 준비되었습니다.",
+    "uinput.status_missing": "권한이 아직 없습니다. 임시 접근을 사용하거나 udev 규칙을 설치하세요.",
+    "uinput.status_installing_rule": "관리자 프롬프트를 열고 udev 규칙을 설치하는 중...",
+    "uinput.status_granting_temp": "관리자 프롬프트를 열고 임시 접근 권한을 부여하는 중...",
+    "uinput.status_rule_installed": "udev 규칙이 설치되었습니다. 재시작 후 권한이 사라지면 다시 로그인하세요.",
+    "uinput.status_temp_granted": "이번 부팅 동안 임시 접근 권한이 부여되었습니다.",
+    "uinput.status_failed": "권한 요청에 실패했습니다.",
+    "fonts.downloaded": "\"{name}\" 다운로드됨",
+    "fonts.download_failed": "\"{name}\" 다운로드 실패",
+    "fonts.already_imported": "이미 가져온 글꼴입니다",
+    "fonts.imported": "\"{name}\" 가져옴",
+    "fonts.import_failed": "글꼴 가져오기 실패"
 }

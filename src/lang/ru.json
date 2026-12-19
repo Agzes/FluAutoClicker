@@ -645,5 +645,17 @@
     "settings.theme_mode.desc": "Цветовая схема интерфейса",
     "settings.theme_mode.dark": "Тёмная",
     "settings.theme_mode.amoled": "AMOLED*",
-    "settings.theme_mode.light": "Светлая*"
+    "settings.theme_mode.light": "Светлая*",
+    "uinput.status_ready": "Доступ есть. Автоматизация ввода в Linux готова.",
+    "uinput.status_missing": "Доступа всё ещё нет. Включите временный доступ или установите udev-правило.",
+    "uinput.status_installing_rule": "Открытие запроса прав администратора и установка udev-правила...",
+    "uinput.status_granting_temp": "Открытие запроса прав администратора и выдача временного доступа...",
+    "uinput.status_rule_installed": "udev-правило установлено. Выйдите и войдите снова, если доступ пропадёт после перезапуска.",
+    "uinput.status_temp_granted": "Временный доступ выдан до следующей перезагрузки.",
+    "uinput.status_failed": "Не удалось запросить доступ.",
+    "fonts.downloaded": "Шрифт «{name}» загружен",
+    "fonts.download_failed": "Не удалось загрузить «{name}»",
+    "fonts.already_imported": "Шрифт уже импортирован",
+    "fonts.imported": "Шрифт «{name}» импортирован",
+    "fonts.import_failed": "Не удалось импортировать шрифт"
 }

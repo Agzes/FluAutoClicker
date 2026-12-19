@@ -645,5 +645,17 @@
     "settings.theme_mode.desc": "Farbschema der Oberfläche",
     "settings.theme_mode.dark": "Dunkel",
     "settings.theme_mode.amoled": "AMOLED*",
-    "settings.theme_mode.light": "Hell*"
+    "settings.theme_mode.light": "Hell*",
+    "uinput.status_ready": "Berechtigung vorhanden. Linux-Eingabeautomatisierung ist bereit.",
+    "uinput.status_missing": "Berechtigung fehlt noch. Temporären Zugriff nutzen oder udev-Regel installieren.",
+    "uinput.status_installing_rule": "Administratorabfrage wird geöffnet und udev-Regel installiert...",
+    "uinput.status_granting_temp": "Administratorabfrage wird geöffnet und temporärer Zugriff gewährt...",
+    "uinput.status_rule_installed": "udev-Regel installiert. Ab- und wieder anmelden, falls der Zugriff nach dem Neustart fehlt.",
+    "uinput.status_temp_granted": "Temporärer Zugriff für diesen Start gewährt.",
+    "uinput.status_failed": "Berechtigungsanfrage fehlgeschlagen.",
+    "fonts.downloaded": "„{name}“ heruntergeladen",
+    "fonts.download_failed": "„{name}“ konnte nicht heruntergeladen werden",
+    "fonts.already_imported": "Schriftart wurde bereits importiert",
+    "fonts.imported": "„{name}“ importiert",
+    "fonts.import_failed": "Schriftart konnte nicht importiert werden"
 }

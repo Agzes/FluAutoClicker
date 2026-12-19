@@ -645,5 +645,17 @@
     "settings.theme_mode.desc": "インターフェースの配色",
     "settings.theme_mode.dark": "ダーク",
     "settings.theme_mode.amoled": "AMOLED*",
-    "settings.theme_mode.light": "ライト*"
+    "settings.theme_mode.light": "ライト*",
+    "uinput.status_ready": "権限が利用可能です。Linux 入力自動化の準備ができました。",
+    "uinput.status_missing": "権限がまだありません。一時的なアクセスを使うか udev ルールをインストールしてください。",
+    "uinput.status_installing_rule": "管理者プロンプトを開いて udev ルールをインストールしています...",
+    "uinput.status_granting_temp": "管理者プロンプトを開いて一時的なアクセスを付与しています...",
+    "uinput.status_rule_installed": "udev ルールをインストールしました。再起動後にアクセスできない場合は再ログインしてください。",
+    "uinput.status_temp_granted": "この起動中の一時的なアクセスが許可されました。",
+    "uinput.status_failed": "権限のリクエストに失敗しました。",
+    "fonts.downloaded": "「{name}」をダウンロードしました",
+    "fonts.download_failed": "「{name}」のダウンロードに失敗しました",
+    "fonts.already_imported": "このフォントは既にインポートされています",
+    "fonts.imported": "「{name}」をインポートしました",
+    "fonts.import_failed": "フォントのインポートに失敗しました"
 }

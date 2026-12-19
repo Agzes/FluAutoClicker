@@ -645,5 +645,17 @@
     "settings.theme_mode.desc": "Palette de couleurs de l’interface",
     "settings.theme_mode.dark": "Sombre",
     "settings.theme_mode.amoled": "AMOLED*",
-    "settings.theme_mode.light": "Clair*"
+    "settings.theme_mode.light": "Clair*",
+    "uinput.status_ready": "Autorisation disponible. L'automatisation d'entrée Linux est prête.",
+    "uinput.status_missing": "Autorisation toujours manquante. Utilisez l'accès temporaire ou installez la règle udev.",
+    "uinput.status_installing_rule": "Ouverture de la demande administrateur et installation de la règle udev...",
+    "uinput.status_granting_temp": "Ouverture de la demande administrateur et attribution de l'accès temporaire...",
+    "uinput.status_rule_installed": "Règle udev installée. Reconnectez-vous si l'accès disparaît après redémarrage.",
+    "uinput.status_temp_granted": "Accès temporaire accordé pour ce démarrage.",
+    "uinput.status_failed": "La demande d'autorisation a échoué.",
+    "fonts.downloaded": "« {name} » téléchargée",
+    "fonts.download_failed": "Échec du téléchargement de « {name} »",
+    "fonts.already_imported": "Police déjà importée",
+    "fonts.imported": "« {name} » importée",
+    "fonts.import_failed": "Échec de l'importation de la police"
 }
