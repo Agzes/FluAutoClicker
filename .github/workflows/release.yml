@@ -201,7 +201,7 @@ jobs:
 
           <div align="center">
 
-          [Full changelog]($fullChangelogUrl)
+          [Full changelog]($fullChangelogUrl) • [AUR](https://aur.archlinux.org/packages/fluautoclicker)
           </div>
           "@ | Set-Content -Path release-body.md -Encoding UTF8
 
