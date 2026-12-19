@@ -1,42 +1,38 @@
 # Roadmap
 
-Major directions for FluAutoClicker...
+Planned directions for FluAutoClicker. Items here are not promises or fixed release dates.
 
-## Next
+## \*\*\*\*\*\*\*\* ("Macros will soon look completely different..." update)
 
 - Window targeting.
-- Engine failure recovery dialog.
-
-## Macros
-
 - Conditions, branches, loops, and variables.
-- Library of named macros.
-- Timeline view.
-- Cleanup and normalization of recorded movement and pauses.
+- Named script/macro library and timeline view.
+- Recorded movement cleanup and normalization.
 - Parallel branches and dry-run mode.
 
 ## Interface
 
 - Status overlay.
-- Onboarding and hotkey overview with conflict detection.
-- Region picker, themes, zoom, and transparency.
+- Onboarding and hotkey overview.
+- Region picker, zoom, and transparency.
 - Full keyboard navigation and accessibility.
 
 ## System and input
 
-- Wayland: recording, hotkeys, input. ([ref 1: (AntiAFK-RBX-Sober docs)](https://github.com/Agzes/AntiAFK-RBX-Sober/blob/main/docs/README.md), [ref 2: (AntiAFK-RBX-Sober code)](https://github.com/Agzes/AntiAFK-RBX-Sober/tree/main/src/inputs))
+- Wayland: recording, hotkeys, and input ([ref 1](https://github.com/Agzes/AntiAFK-RBX-Sober/blob/main/docs/README.md), [ref 2](https://github.com/Agzes/AntiAFK-RBX-Sober/tree/main/src/inputs)).
 - Input backend selection with automatic fallback.
 - Arbitrary key combinations, keyboard recording, and text typing.
 - Profiles: folders, favorites, per-profile hotkeys, focus trigger, and import diff preview.
 
-## Localization and updates
+## Updates and localization
 
+- In-app updates for stable, beta, and nightly channels (manual approval only).
+- Flatpak, Winget, and more packaging options.
 - Translated errors, RTL, and community translations.
-- Full auto-update over stable / beta / nightly channels (security-first, only with manual approval).
-- Flatpak, Winget, maybe other...
 
 ## Quality
 
-- Diagnostics page with log viewer and issue report export.
-- Frontend tests, macro playback tests, migration checks, and CPS accuracy benchmarks.
-- Performance optimization for large macros and high-speed playback.
+- Engine failure recovery dialog.
+- Diagnostics page with log viewer and report export.
+- Automated tests, migration checks, and CPS accuracy benchmarks.
+- Performance tuning for large macros and high-speed playback.
