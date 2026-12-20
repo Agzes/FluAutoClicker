@@ -2,7 +2,7 @@
     "announcements": [
         {
             "id": "update-channels",
-            "enabled": true,
+            "enabled": false,
             "severity": "info",
             "title": {
                 "en": "FluAutoClicker 0.1.0",
