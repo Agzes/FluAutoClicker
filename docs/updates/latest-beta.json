@@ -1,6 +1,6 @@
 {
-    "version": "0.1.0-beta.9",
-    "notes": "Hyprland global hotkeys, new click types (X1/X2, double/triple), and other improvements.  (Forgot to update this file on release...)",
-    "pub_date": "2026-09-22T00:00:00Z",
-    "github_url": "https://github.com/Agzes/FluAutoClicker/releases/tag/v.0.1.0-beta.9"
+    "version": "0.1.0-beta.10",
+    "notes": "AMOLED and Light themes (beta), adaptive accents, native window transparency, major macro editor upgrade, Wayland XDG GlobalShortcuts portal, update channels, Input Test, AUR package, and winter snow effect.",
+    "pub_date": "2026-12-20T00:00:00Z",
+    "github_url": "https://github.com/Agzes/FluAutoClicker/releases/tag/v.0.1.0-beta.10"
 }
