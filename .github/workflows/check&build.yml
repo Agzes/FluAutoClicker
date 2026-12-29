@@ -126,7 +126,7 @@ jobs:
           workspaces: src-tauri
 
       - if: runner.os != 'Windows'
-        uses: taiki-e/install-action@6b1983e84476c97f6b18dcdbcd440e2c7b9cb579 # v2.91.0
+        uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e # v2.91.9
         with:
           tool: taplo
 
