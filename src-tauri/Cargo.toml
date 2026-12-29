@@ -49,5 +49,5 @@ zbus = "6"
 futures-core = "0.3"
 
 [target.'cfg(target_os = "windows")'.dependencies]
-window-vibrancy = "0.8"
+window-vibrancy = "0.9"
 winreg = "0.56"
