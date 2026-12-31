@@ -1,6 +1,28 @@
 {
     "announcements": [
         {
+            "id": "new-year-2027",
+            "enabled": true,
+            "severity": "success",
+            "title": {
+                "en": "Happy New Year 2027!",
+                "ru": "С Новым 2027 годом!"
+            },
+            "message": {
+                "en": "Thanks for using FluAutoClicker. Good luck in 2027.",
+                "ru": "Спасибо, что используете FluAutoClicker. Удачи в 2027-м!"
+            },
+            "min_version": "0.1.0-beta.10",
+            "max_version": null,
+            "channels": ["latest", "nightly"],
+            "platforms": ["windows", "linux", "macos"],
+            "starts_at": null,
+            "expires_at": "2027-01-07T23:59:59Z",
+            "dismissible": true,
+            "show_once": true,
+            "sticky": true
+        },
+        {
             "id": "update-channels",
             "enabled": false,
             "severity": "info",
